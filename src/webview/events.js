@@ -2,9 +2,13 @@
  * Centralized registry for all custom events used in the application.
  * This file helps avoid magic strings and ensures consistency across controllers.
  *
- * NOTE: HTML data-action attributes in webview.html still use string literals
+ * NOTE: These constants are now defined in src/shared/EventConstants.ts
+ * as the single source of truth. This file mirrors those constants for
+ * JavaScript compatibility.
+ *
+ * HTML data-action attributes in webview.html still use string literals
  * (e.g., data-action="comments:updated->app#handleCommentsUpdated")
- * These must be kept in sync with the constants defined here.
+ * These must be kept in sync with the constants defined in EventConstants.ts.
  */
 
 export const EVENTS = {

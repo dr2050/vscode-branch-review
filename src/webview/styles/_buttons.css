@@ -1,10 +1,19 @@
 /* Button styles */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - All button variants (.br-btn, .br-btn-primary, .br-btn-danger, etc.)
+ * - Button states (hover, active, disabled, focus)
+ * - Icon buttons and copy buttons
+ * - Button sizing variants (.br-btn-sm, .br-btn-lg)
+ * - Interactive element styling
+ *
+ * ❌ DO NOT add: Header-specific buttons (use _header.css), comment action buttons (use _comments.css)
+ */
 .br-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 6px var(--space-3);
-  height: 32px;
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;

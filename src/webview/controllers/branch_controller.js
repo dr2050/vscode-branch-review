@@ -1,7 +1,7 @@
 // Branch Controller - Simple searchable dropdown
-import { Controller } from 'stimulus';
+import BaseController from './base_controller.js';
 
-export default class BranchController extends Controller {
+export default class BranchController extends BaseController {
   static targets = ['input', 'dropdown', 'list', 'searchInput'];
   static values = {
     branches: Array,
@@ -175,10 +175,7 @@ export default class BranchController extends Controller {
     }
 
     // Notify the extension
-    window.vscode.postMessage({
-      command: 'changeBranch',
-      data: { baseBranch: branchName },
-    });
+    this.postMessage('changeBranch', { baseBranch: branchName });
   }
 
   // Select a branch (click handler)

@@ -1,81 +1,72 @@
 import * as vscode from 'vscode';
-import { GitService, CommentStorage, FileDiff } from '../services';
-import { ReviewPanel } from '../ui/reviewPanel';
-import { DEFAULT_CONFIG, TEMP_FILE_PATTERNS } from '../constants';
+import {
+  GitBranchManager,
+  GitDiffExecutor,
+  GitStatusChecker,
+  CommentStorage,
+  FileDiff,
+} from '../services';
+import { ReviewPanel } from '../ui/ReviewPanel';
+import { DEFAULT_CONFIG, TEMP_FILE_PATTERNS } from '../services/constants';
+import { CommandHelper } from './CommandHelper';
 
 export async function createSubmitCommentsCommand(
-  gitService: GitService,
+  gitBranchManager: GitBranchManager,
+  gitDiffExecutor: GitDiffExecutor,
+  gitStatusChecker: GitStatusChecker,
   commentStorage: CommentStorage,
   getCurrentReviewPanel: () => ReviewPanel | undefined
 ): Promise<vscode.Disposable> {
-  return vscode.commands.registerCommand('branchReview.submitComments', async () => {
-    try {
-      const workspaceFolders = vscode.workspace.workspaceFolders;
-      if (!workspaceFolders) {
-        vscode.window.showErrorMessage('No workspace folder found');
-        return;
-      }
-      const workspaceRoot = workspaceFolders[0].uri.fsPath;
+  return CommandHelper.createCommand('branchReview.submitComments', async () => {
+    const workspaceRoot = await CommandHelper.validateWorkspace();
+    if (!workspaceRoot) return;
 
-      const currentReviewPanel = getCurrentReviewPanel();
-      if (!currentReviewPanel) {
-        vscode.window.showInformationMessage(
-          'No active review panel. Please start a branch review first.'
-        );
-        return;
-      }
-
-      // Get current branch context for display
-      const currentBranch = await gitService.getCurrentBranch(workspaceRoot);
-      const baseBranch =
-        currentReviewPanel.getCurrentBaseBranch() ||
-        (await gitService.getMainBranch(workspaceRoot));
-
-      // Get current diff to ensure we're working with the latest state
-      const reviewMode = currentReviewPanel.getCurrentReviewMode();
-      let currentDiff = null;
-      try {
-        if (reviewMode === 'working-changes') {
-          currentDiff = await gitService.getDiffWithWorkingDirectory(workspaceRoot);
-        } else {
-          currentDiff = await gitService.getDiffWithBranch(workspaceRoot, baseBranch);
-        }
-      } catch (error) {
-        vscode.window.showErrorMessage('Failed to get current diff. Please refresh the review.');
-        return;
-      }
-
-      // Get only valid comments for the current diff state (exactly what user sees)
-      const validComments = commentStorage.getValidCommentsForDiff(currentDiff);
-
-      if (validComments.length === 0) {
-        vscode.window.showInformationMessage(
-          `No valid comments to submit for comparison ${currentBranch}...${baseBranch}`
-        );
-        return;
-      }
-
-      const reviewSummary = await generateReviewSummary(validComments, currentDiff, reviewMode);
-      await copyReviewToClipboard(reviewSummary);
-
-      // Automatically clear only the submitted comments (WYSIWYG principle)
-      validComments.forEach(comment => {
-        commentStorage.deleteComment(comment.id);
-      });
-
-      vscode.window.showInformationMessage(
-        `Submitted and cleared ${validComments.length} comments for ${currentBranch}...${baseBranch}`
-      );
-    } catch (error) {
-      vscode.window.showErrorMessage(`Failed to submit comments: ${error}`);
+    const currentReviewPanel = getCurrentReviewPanel();
+    if (!currentReviewPanel) {
+      CommandHelper.showError('No active review panel. Please start a branch review first.');
+      return;
     }
+
+    // Get current branch context for display
+    const currentBranch = await gitBranchManager.getCurrentBranch(workspaceRoot);
+    const baseBranch =
+      currentReviewPanel.getCurrentBaseBranch() ||
+      (await gitBranchManager.getMainBranch(workspaceRoot));
+
+    // Get current diff to ensure we're working with the latest state
+    const currentDiff = await CommandHelper.executeWithErrorHandling(
+      () => gitDiffExecutor.generateDiffFromBranch(workspaceRoot, baseBranch),
+      'Failed to get current diff. Please refresh the review'
+    );
+    if (!currentDiff) return;
+
+    // Get only valid comments for the current diff state (exactly what user sees)
+    const validComments = commentStorage.getValidCommentsForDiff(currentDiff);
+
+    if (validComments.length === 0) {
+      CommandHelper.showError(
+        `No valid comments to submit for comparison ${currentBranch}...${baseBranch}`
+      );
+      return;
+    }
+
+    const reviewSummary = await generateReviewSummary(validComments, currentDiff);
+    await copyReviewToClipboard(reviewSummary);
+
+    // Automatically clear only the submitted comments (WYSIWYG principle)
+    validComments.forEach(comment => {
+      commentStorage.deleteComment(comment.id);
+    });
+
+    CommandHelper.showSuccess(
+      `Submitted and cleared ${validComments.length} comments for ${currentBranch}...${baseBranch}`
+    );
   });
 }
 
 async function generateReviewSummary(
   comments: any[],
-  currentDiff: FileDiff[] | null = null,
-  reviewMode: 'branch-compare' | 'working-changes' = 'branch-compare'
+  currentDiff: FileDiff[] | null = null
 ): Promise<string> {
   if (comments.length === 0) {
     return 'No review comments to submit.';
@@ -96,20 +87,7 @@ async function generateReviewSummary(
   // Get prompt configuration from VS Code settings
   const config = vscode.workspace.getConfiguration('branchReview.prompt');
   const header = config.get<string>('header') || DEFAULT_CONFIG.PROMPT_HEADER;
-
-  // Get footer based on review mode - check mode-specific setting first, then general, then default
-  let footer: string;
-  if (reviewMode === 'working-changes') {
-    footer =
-      config.get<string>('footerWorkingChanges') || // Mode-specific setting
-      config.get<string>('footer') || // General setting
-      DEFAULT_CONFIG.PROMPT_FOOTER_WORKING_CHANGES; // Default for mode
-  } else {
-    footer =
-      config.get<string>('footerBranchCompare') || // Mode-specific setting
-      config.get<string>('footer') || // General setting
-      DEFAULT_CONFIG.PROMPT_FOOTER; // Default for mode
-  }
+  const footer = config.get<string>('footer') || DEFAULT_CONFIG.PROMPT_FOOTER;
 
   let summary = header + '\n\n';
 

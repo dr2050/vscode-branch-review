@@ -1,0 +1,12 @@
+# Ignore compiled JavaScript files - Jest runs TypeScript directly
+*.js
+*.js.map
+
+# But don't ignore Stimulus test files (they are source files, not compiled)
+!stimulus/**/*.js
+
+# Don't ignore config files
+!config/*.js
+
+# Ignore Jest cache
+.jest/

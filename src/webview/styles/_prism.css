@@ -1,16 +1,23 @@
 /**
- * prism.js default theme for JavaScript, CSS and HTML
- * Based on dabblet (http://dabblet.com)
- * @author Lea Verou
+ * Prism.js GitHub theme for syntax highlighting
+ * Matches GitHub's code highlighting colors
+ */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - Syntax highlighting tokens (.token.*)
+ * - Code block styling (pre, code elements)
+ * - Language-specific highlighting rules
+ * - Code selection and focus states
+ *
+ * ❌ DO NOT add: General typography (use _base.css), diff code styling (use _diff.css)
  */
 
 code[class*='language-'],
 pre[class*='language-'] {
-  color: black;
+  color: #24292e;
   background: none;
-  text-shadow: 0 1px white;
-  font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
-  font-size: 1em;
+  font-family: var(--font-family-mono);
+  font-size: 12px;
   text-align: left;
   white-space: pre;
   word-spacing: normal;
@@ -44,45 +51,17 @@ code[class*='language-'] ::selection {
   background: #b3d4fc;
 }
 
-@media print {
-  code[class*='language-'],
-  pre[class*='language-'] {
-    text-shadow: none;
-  }
-}
-
-/* Code blocks */
-pre[class*='language-'] {
-  padding: 1em;
-  margin: 0.5em 0;
-  overflow: auto;
-}
-
-:not(pre) > code[class*='language-'],
-pre[class*='language-'] {
-  background: #f5f2f0;
-}
-
-/* Inline code */
-:not(pre) > code[class*='language-'] {
-  padding: 0.1em;
-  border-radius: 0.3em;
-  white-space: normal;
-}
-
+/* GitHub-style syntax highlighting tokens */
 .token.comment,
 .token.prolog,
 .token.doctype,
 .token.cdata {
-  color: slategray;
+  color: #6a737d;
+  font-style: italic;
 }
 
 .token.punctuation {
-  color: #999;
-}
-
-.token.namespace {
-  opacity: 0.7;
+  color: #24292e;
 }
 
 .token.property,
@@ -92,7 +71,7 @@ pre[class*='language-'] {
 .token.constant,
 .token.symbol,
 .token.deleted {
-  color: #905;
+  color: #005cc5;
 }
 
 .token.selector,
@@ -101,7 +80,7 @@ pre[class*='language-'] {
 .token.char,
 .token.builtin,
 .token.inserted {
-  color: #690;
+  color: #032f62;
 }
 
 .token.operator,
@@ -109,36 +88,32 @@ pre[class*='language-'] {
 .token.url,
 .language-css .token.string,
 .style .token.string {
-  color: #9a6e3a;
-  /* This background color was intended by the author of this theme. */
-  background: hsla(0, 0%, 100%, 0.5);
+  color: #d73a49;
 }
 
 .token.atrule,
 .token.attr-value,
 .token.keyword {
-  color: #07a;
+  color: #d73a49;
+  font-weight: 600;
 }
 
 .token.function,
 .token.class-name {
-  color: #dd4a68;
+  color: #6f42c1;
 }
 
 .token.regex,
 .token.important,
 .token.variable {
-  color: #e90;
+  color: #e36209;
 }
 
 .token.important,
 .token.bold {
   font-weight: bold;
 }
+
 .token.italic {
   font-style: italic;
-}
-
-.token.entity {
-  cursor: help;
 }

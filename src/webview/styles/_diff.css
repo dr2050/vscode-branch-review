@@ -1,4 +1,16 @@
 /* Diff view styles */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - File containers and headers (.br-file*)
+ * - Diff tables (unified and split view)
+ * - Line styling and colors (.br-line-*)
+ * - Hunk headers and diff metadata
+ * - Line markers and selection styling
+ * - Comment buttons within diff context
+ * - Diff-specific interactive elements
+ *
+ * ❌ DO NOT add: Comment forms/containers (use _comments.css), general buttons (use _buttons.css)
+ */
 .br-file {
   margin-bottom: 24px;
   border: 1px solid #d0d7de;
@@ -18,7 +30,7 @@
   border-right: 1px solid #d0d7de;
   position: sticky;
   top: var(--header-height, 120px);
-  z-index: 10;
+  z-index: 20;
   margin: 0 -1px -1px -1px;
   /* border-top and border-radius are set dynamically by StickyController */
 }
@@ -133,6 +145,11 @@
 .br-unified-diff-table .br-line-removed .br-new-line-num,
 .br-unified-diff-table .br-line-removed .br-new-content {
   background-color: var(--color-bg-secondary);
+}
+
+/* Add red border at TOP to indicate deleted content above (VSCode style) */
+.br-deleted-content-above {
+  border-top: 1.5px solid rgba(248, 113, 113, 0.6) !important;
 }
 
 /* Modified lines: both sides have changes */
@@ -262,4 +279,53 @@
 .br-diff-row:hover .br-comment-btn {
   opacity: 1;
   pointer-events: auto; /* Enable pointer events when visible */
+}
+
+/* Line markers for uncommitted changes */
+.br-line-marker {
+  position: absolute;
+  right: 0px; /* Align with right edge of line number cell */
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  z-index: 10;
+}
+
+.br-line-marker-added {
+  background-color: #18d65d; /* Lighter green for additions */
+}
+
+.br-line-marker-modified {
+  background-color: #60a5fa; /* Lighter blue for modifications */
+}
+
+.br-line-marker-deleted {
+  background-color: #f87171; /* Light red for line-style deletion markers */
+}
+
+/* Override for triangle-style deletion markers */
+.br-line-marker-deleted.br-deletion-triangle {
+  background-color: transparent; /* No background for triangle */
+}
+
+/* Position line number cells relatively for absolute positioning of markers */
+.br-new-line-num {
+  position: relative;
+}
+
+/* Triangle marker for deletions - positioned at the end of the red border line */
+.br-deletion-triangle {
+  color: #f87171;
+  font-size: 9px;
+  font-weight: bold;
+  position: absolute;
+  width: 9px; /* Fixed width for consistent positioning */
+  height: 9px; /* Fixed height for consistent positioning */
+  right: -2px; /* Position at the left edge, accounting for width */
+  top: -2px; /* Align with the top border */
+  transform: rotate(-90deg); /* Point right towards the line */
+  transform-origin: center; /* Ensure rotation happens from center */
+  line-height: 1;
+  text-shadow: 0 0 2px rgba(248, 113, 113, 0.8);
+  z-index: 15; /* Ensure it appears above other elements */
 }

@@ -1,45 +1,43 @@
 import * as vscode from 'vscode';
-import { GitService } from '../services';
-import { ReviewPanel } from '../ui/reviewPanel';
-import { CommentStorage } from '../services';
+import { GitBranchManager, GitStatusChecker, GitDiffExecutor, CommentStorage } from '../services';
+import { ReviewPanel } from '../ui/ReviewPanel';
+import { CommandHelper } from './CommandHelper';
 
 export async function createStartReviewCommand(
   context: vscode.ExtensionContext,
-  gitService: GitService,
+  gitStatusChecker: GitStatusChecker,
+  gitBranchManager: GitBranchManager,
+  gitDiffExecutor: GitDiffExecutor,
   commentStorage: CommentStorage,
   getCurrentReviewPanel: () => ReviewPanel | undefined,
   setCurrentReviewPanel: (panel: ReviewPanel | undefined) => void
 ): Promise<vscode.Disposable> {
-  return vscode.commands.registerCommand('branchReview.startReview', async () => {
-    try {
-      const workspaceFolders = vscode.workspace.workspaceFolders;
-      if (!workspaceFolders) {
-        vscode.window.showErrorMessage('No workspace folder found');
-        return;
-      }
+  return CommandHelper.createCommand('branchReview.startReview', async () => {
+    const workspaceRoot = await CommandHelper.validateWorkspace();
+    if (!workspaceRoot) return;
 
-      const workspaceRoot = workspaceFolders[0].uri.fsPath;
-
-      // Check if we're in a git repository
-      const isGitRepo = await gitService.isGitRepository(workspaceRoot);
-      if (!isGitRepo) {
-        vscode.window.showErrorMessage('Current workspace is not a git repository');
-        return;
-      }
-
-      // Do minimal checks first, then show panel immediately
-      const currentBranch = await gitService.getCurrentBranch(workspaceRoot);
-
-      // Create and show review panel immediately with loading state
-      const reviewPanel = new ReviewPanel(context, gitService, commentStorage, workspaceRoot);
-      setCurrentReviewPanel(reviewPanel);
-
-      // Show panel immediately, then do heavy operations in background
-      await reviewPanel.showReviewWithLoading(currentBranch);
-    } catch (error) {
-      vscode.window.showErrorMessage(
-        `Failed to start branch review: ${error instanceof Error ? error.message : String(error)}`
-      );
+    // Check if we're in a git repository
+    const isGitRepo = await gitStatusChecker.isGitRepository(workspaceRoot);
+    if (!isGitRepo) {
+      CommandHelper.showError('Current workspace is not a git repository');
+      return;
     }
+
+    // Do minimal checks first, then show panel immediately
+    const currentBranch = await gitBranchManager.getCurrentBranch(workspaceRoot);
+
+    // Create and show review panel immediately with loading state
+    const reviewPanel = new ReviewPanel(
+      context,
+      gitBranchManager,
+      gitDiffExecutor,
+      gitStatusChecker,
+      commentStorage,
+      workspaceRoot
+    );
+    setCurrentReviewPanel(reviewPanel);
+
+    // Show panel immediately, then do heavy operations in background
+    await reviewPanel.showReviewWithLoading(currentBranch);
   });
 }

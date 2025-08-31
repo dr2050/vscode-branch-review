@@ -2,9 +2,9 @@
   "publisher": "tejanium",
   "name": "branch-review",
   "displayName": "Branch Review",
-  "description": "GitHub-style pull request review workflow for local development with AI feedback integration.",
+  "description": "GitHub-style diff view for reviewing all branch changes (committed + uncommitted) with smart common ancestor comparison.",
   "icon": "img/ico.png",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "homepage": "https://github.com/tejanium/vscode-branch-review/blob/master/README.md",
   "bugs": {
     "url": "https://github.com/tejanium/vscode-branch-review/issues"
@@ -20,7 +20,9 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onCommand:branchReview.startReview"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
@@ -56,20 +58,8 @@
         "branchReview.prompt.footer": {
           "type": "string",
           "default": "---\n\nPlease address these review comments and make the necessary changes. Once you've made the fixes, please commit the changes with an appropriate commit message. Let me know when you're done and I can review the updates.",
-          "markdownDescription": "General footer text that appears at the end of your review prompt. Can be overridden by mode-specific footers below. Supports markdown formatting.",
+          "markdownDescription": "Text that appears at the end of your review prompt. Supports markdown formatting.",
           "order": 2
-        },
-        "branchReview.prompt.footerBranchCompare": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Footer text specifically for **Branch Compare** mode. If empty, falls back to the general footer setting. Supports markdown formatting.",
-          "order": 3
-        },
-        "branchReview.prompt.footerWorkingChanges": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Footer text specifically for **Working Changes** mode. If empty, falls back to the general footer setting. Supports markdown formatting.",
-          "order": 4
         }
       }
     }
@@ -77,31 +67,49 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "npm run build:webview && tsc -p ./",
-    "build:webview": "mkdir -p out/webview/controllers && cp src/webview/webview.html out/webview/ && cp src/webview/app.js out/webview/ && cp src/webview/events.js out/webview/ && cp src/webview/controllers/*.js out/webview/controllers/ && npm run build:css && cp node_modules/@hotwired/stimulus/dist/stimulus.js out/webview/stimulus.min.js",
+    "build:webview": "mkdir -p out/webview/controllers out/webview/utils && cp src/webview/webview.html out/webview/ && cp src/webview/app.js out/webview/ && cp src/webview/events.js out/webview/ && cp src/webview/controllers/*.js out/webview/controllers/ && cp src/webview/utils/*.js out/webview/utils/ && npm run build:css && cp node_modules/@hotwired/stimulus/dist/stimulus.js out/webview/stimulus.min.js",
     "build:css": "cat src/webview/styles/_base.css src/webview/styles/_header.css src/webview/styles/_buttons.css src/webview/styles/_diff.css src/webview/styles/_comments.css src/webview/styles/_search.css src/webview/styles/_prism.css src/webview/styles/_utilities.css > out/webview/webview.css",
     "watch": "npm run build:webview && tsc -watch -p ./",
     "dev": "npm run compile && npm run watch",
-    "test": "npm run compile && node ./src/test/standalone-runner.js",
+    "test": "cd tests && jest --config=config/jest.config.js && jest --config=config/jest.stimulus.config.js",
+    "test:watch": "cd tests && jest --config=config/jest.config.js --watch",
+    "test:verbose": "cd tests && jest --config=config/jest.config.js --verbose",
+    "test:behavioral": "cd tests && jest --config=config/jest.config.js --testPathPatterns=behavioral",
+    "test:stimulus": "cd tests && jest --config=config/jest.stimulus.config.js",
+    "test:stimulus:watch": "cd tests && jest --config=config/jest.stimulus.config.js --watch",
+    "lint:behavioral": "cd tests && npx eslint behavioral --ext .ts",
     "package": "vsce package",
     "clean-build": "npm run compile && rm -f *.vsix && npx @vscode/vsce package",
     "format": "prettier --write 'src/webview/**/*.js'",
     "format:check": "prettier --check 'src/webview/**/*.js'"
   },
   "devDependencies": {
+    "@babel/core": "^7.28.3",
+    "@babel/preset-env": "^7.28.3",
     "@hotwired/stimulus": "^3.2.2",
+    "@types/cheerio": "^0.22.35",
     "@types/glob": "^8.1.0",
-    "@types/mocha": "^10.0.10",
+    "@types/jest": "^29.5.14",
+    "@types/jsdom": "^21.1.7",
     "@types/node": "16.x",
     "@types/prismjs": "^1.26.5",
     "@types/vscode": "^1.74.0",
     "@vscode/test-electron": "^2.5.2",
+    "babel-jest": "^30.1.1",
+    "cheerio": "^1.1.0",
     "glob": "^8.1.0",
-    "mocha": "^10.8.2",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^30.1.1",
+    "jest-mock-vscode": "^4.6.0",
+    "jsdom": "^26.1.0",
+    "mutationobserver-shim": "^0.3.7",
     "prettier": "^3.6.2",
+    "ts-jest": "^29.4.1",
     "typescript": "^4.9.4"
   },
   "dependencies": {
     "prismjs": "^1.29.0",
-    "simple-git": "^3.19.1"
+    "simple-git": "^3.19.1",
+    "vscode-diff": "^2.1.1"
   }
 }

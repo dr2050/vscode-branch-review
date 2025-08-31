@@ -1,252 +1,121 @@
-import * as vscode from 'vscode';
-import { GitService, FileDiff } from '../services/gitService';
-import { CommentStorage, Comment } from '../services/commentStorage';
-import { WEBVIEW_COMMANDS } from '../constants';
-import { ReviewModeManager } from './reviewModeManager';
-
-interface PanelOperations {
-  postMessage(message: any): void;
-  showError(message: string): void;
-  showWarning(message: string): void;
-  hideWarning(): void;
-  updateLoadingStatus(message: string): void;
-  hideLoading(): void;
-}
-
 /**
- * Handles webview messages and coordinates responses
+ * Message handler - coordinates webview message handling via focused sub-handlers
+ *
+ * 🤖 AI GUIDANCE:
+ * - This class should ONLY route messages to appropriate sub-handlers
+ * - NEVER add message handling logic here - create focused sub-handlers instead
+ * - Each message type should have its own handler in messageHandlers/
+ * - Follow the pattern: receive message → route to sub-handler → handle errors
  */
+import {
+  WEBVIEW_COMMANDS,
+  GitBranchManager,
+  GitDiffExecutor,
+  CommentStorage,
+  FileDiff,
+} from '../services';
+import { ErrorHandler } from '../shared';
+import {
+  CommentMessageHandler,
+  DiffMessageHandler,
+  FileMessageHandler,
+  ReviewMessageHandler,
+} from './messageHandlers';
+
 export class MessageHandler {
+  private commentHandler: CommentMessageHandler;
+  private diffHandler: DiffMessageHandler;
+  private fileHandler: FileMessageHandler;
+  private reviewHandler: ReviewMessageHandler;
+
   constructor(
-    private gitService: GitService,
+    private gitBranchManager: GitBranchManager,
+    private gitDiffExecutor: GitDiffExecutor,
     private commentStorage: CommentStorage,
-    private panelOperations: PanelOperations,
-    private modeManager: ReviewModeManager,
+    private reviewPanel: any, // ReviewPanel - avoiding circular dependency
     private workspaceRoot: string,
-    private onDiffUpdate: (diff: FileDiff[]) => void,
-    private onContentReload: (
+    private updateCurrentDiff: (diff: FileDiff[]) => void,
+    private loadReviewContent: (
       currentBranch: string,
       baseBranch: string,
       diff: FileDiff[]
     ) => Promise<void>,
     private getCurrentDiff: () => FileDiff[]
-  ) {}
+  ) {
+    // Initialize focused sub-handlers
+    this.commentHandler = new CommentMessageHandler(
+      commentStorage,
+      gitBranchManager,
+      workspaceRoot,
+      reviewPanel,
+      getCurrentDiff
+    );
+
+    this.diffHandler = new DiffMessageHandler(
+      gitBranchManager,
+      gitDiffExecutor,
+      workspaceRoot,
+      reviewPanel,
+      updateCurrentDiff,
+      loadReviewContent
+    );
+
+    this.fileHandler = new FileMessageHandler();
+
+    this.reviewHandler = new ReviewMessageHandler();
+  }
 
   async handleMessage(message: any): Promise<void> {
-    switch (message.command) {
-      case WEBVIEW_COMMANDS.ADD_COMMENT:
-        await this.handleAddComment(message);
-        break;
-
-      case WEBVIEW_COMMANDS.UPDATE_COMMENT:
-        await this.handleUpdateComment(message);
-        break;
-
-      case WEBVIEW_COMMANDS.DELETE_COMMENT:
-        await this.handleDeleteComment(message);
-        break;
-
-      case WEBVIEW_COMMANDS.DELETE_ALL_COMMENTS:
-        await this.handleDeleteAllComments();
-        break;
-
-      case WEBVIEW_COMMANDS.REFRESH_DIFF:
-        await this.handleRefreshDiff();
-        break;
-
-      case WEBVIEW_COMMANDS.CHANGE_BRANCH:
-        await this.handleChangeBranch(message);
-        break;
-
-      case WEBVIEW_COMMANDS.CHANGE_MODE:
-        await this.handleChangeMode(message);
-        break;
-
-      case WEBVIEW_COMMANDS.OPEN_FILE:
-        await this.handleOpenFile(message);
-        break;
-
-      case WEBVIEW_COMMANDS.SUBMIT_COMMENTS:
-        await this.handleSubmitComments();
-        break;
-
-      default:
-        console.warn('Unknown webview command:', message.command);
-    }
-  }
-
-  private async handleAddComment(message: any): Promise<void> {
-    const { filePath, startLine, endLine, text, codeSnippet } = message.data;
-
-    // Find the relevant file diff
-    const fileDiff = this.getCurrentFileDiff(filePath);
-    if (!fileDiff) {
-      this.panelOperations.showError(`Could not find diff for file: ${filePath}`);
-      return;
-    }
-
-    const currentBranch = await this.gitService.getCurrentBranch(this.workspaceRoot);
-    const baseBranch = this.modeManager.getCurrentBaseBranch();
-
-    const comment: Comment = {
-      id: this.generateCommentId(),
-      filePath,
-      startLine,
-      endLine,
-      text,
-      codeSnippet,
-      timestamp: new Date().toISOString(),
-      anchor: this.commentStorage.createCommentAnchor(
-        baseBranch,
-        currentBranch,
-        fileDiff,
-        startLine,
-        endLine
-      ),
-      status: 'current',
-    };
-
-    this.commentStorage.addComment(comment);
-    await this.sendCommentsUpdate();
-  }
-
-  private async handleUpdateComment(message: any): Promise<void> {
-    const { commentId, text } = message.data;
-    this.commentStorage.updateComment(commentId, text);
-    await this.sendCommentsUpdate();
-  }
-
-  private async handleDeleteComment(message: any): Promise<void> {
-    const { commentId } = message.data;
-    this.commentStorage.deleteComment(commentId);
-    await this.sendCommentsUpdate();
-  }
-
-  private async handleDeleteAllComments(): Promise<void> {
-    this.commentStorage.clearAllComments();
-    await this.sendCommentsUpdate();
-  }
-
-  private async handleRefreshDiff(): Promise<void> {
     try {
-      this.panelOperations.updateLoadingStatus('Refreshing diff...');
+      switch (message.command) {
+        // Comment-related messages
+        case WEBVIEW_COMMANDS.ADD_COMMENT:
+          await this.commentHandler.handleAddComment(message.data);
+          break;
 
-      // Clear any existing warnings before re-evaluating
-      this.panelOperations.hideWarning();
+        case WEBVIEW_COMMANDS.UPDATE_COMMENT:
+          await this.commentHandler.handleUpdateComment(message.data);
+          break;
 
-      // Re-evaluate mode selection based on current uncommitted changes
-      const currentBranch = await this.gitService.getCurrentBranch(this.workspaceRoot);
-      const result = await this.modeManager.determineInitialMode(currentBranch);
+        case WEBVIEW_COMMANDS.DELETE_COMMENT:
+          await this.commentHandler.handleDeleteComment(message.data);
+          break;
 
-      // Show warning if there's one (e.g., uncommitted changes detected)
-      if (result.shouldShowWarning) {
-        this.panelOperations.showWarning(result.shouldShowWarning);
-      }
+        case WEBVIEW_COMMANDS.DELETE_ALL_COMMENTS:
+          await this.commentHandler.handleDeleteAllComments();
+          break;
 
-      // Show error if there's one
-      if (result.shouldShowError) {
-        this.panelOperations.showError(result.shouldShowError);
-        this.panelOperations.hideLoading();
-        return;
-      }
+        // Diff-related messages
+        case WEBVIEW_COMMANDS.REFRESH_DIFF:
+          await this.diffHandler.handleRefreshDiff();
+          break;
 
-      this.onDiffUpdate(result.diff);
-      await this.onContentReload(currentBranch, result.baseBranch, result.diff);
+        case WEBVIEW_COMMANDS.CHANGE_BRANCH:
+          await this.diffHandler.handleChangeBranch(message.data);
+          break;
 
-      this.panelOperations.hideLoading();
-    } catch (error) {
-      this.panelOperations.showError(`Failed to refresh diff: ${error}`);
-    }
-  }
+        // File-related messages
+        case WEBVIEW_COMMANDS.OPEN_FILE:
+          await this.fileHandler.handleOpenFile(message);
+          break;
 
-  private async handleChangeBranch(message: any): Promise<void> {
-    try {
-      const { baseBranch } = message.data;
-      this.panelOperations.updateLoadingStatus(`Switching to compare with ${baseBranch}...`);
+        // Review-related messages
+        case WEBVIEW_COMMANDS.SUBMIT_COMMENTS:
+          await this.reviewHandler.handleSubmitComments();
+          break;
 
-      const newDiff = await this.modeManager.switchBaseBranch(baseBranch);
-      this.onDiffUpdate(newDiff);
-
-      const currentBranch = await this.gitService.getCurrentBranch(this.workspaceRoot);
-      await this.onContentReload(currentBranch, baseBranch, newDiff);
-
-      this.panelOperations.hideLoading();
-    } catch (error) {
-      this.panelOperations.showError(`Failed to switch branch: ${error}`);
-    }
-  }
-
-  private async handleChangeMode(message: any): Promise<void> {
-    try {
-      const { newMode } = message.data;
-      this.panelOperations.updateLoadingStatus(`Switching to ${newMode} mode...`);
-
-      // Handle warnings based on mode and uncommitted changes
-      const hasUncommittedChanges = await this.gitService.hasUncommittedChanges(this.workspaceRoot);
-
-      if (newMode === 'branch-compare' && hasUncommittedChanges) {
-        // Show warning when switching to Branch Compare with uncommitted changes
-        this.panelOperations.showWarning(
-          'You have uncommitted changes. In Branch Compare mode, line numbers may not be accurate for comments on uncommitted changes, switch to Working Changes mode instead.'
-        );
-      } else {
-        // Clear warning when switching to Working Changes or when no uncommitted changes
-        this.panelOperations.hideWarning();
-      }
-
-      const newDiff = await this.modeManager.switchMode(newMode);
-      this.onDiffUpdate(newDiff);
-
-      const currentBranch = await this.gitService.getCurrentBranch(this.workspaceRoot);
-      await this.onContentReload(currentBranch, this.modeManager.getCurrentBaseBranch(), newDiff);
-
-      this.panelOperations.hideLoading();
-    } catch (error) {
-      this.panelOperations.showError(`Failed to switch mode: ${error}`);
-    }
-  }
-
-  private async handleOpenFile(message: any): Promise<void> {
-    try {
-      const { filePath, lineNumber } = message;
-      const fullPath = vscode.Uri.file(require('path').join(this.workspaceRoot, filePath));
-
-      const document = await vscode.workspace.openTextDocument(fullPath);
-      const editor = await vscode.window.showTextDocument(document);
-
-      if (lineNumber && lineNumber > 0) {
-        const position = new vscode.Position(lineNumber - 1, 0);
-        editor.selection = new vscode.Selection(position, position);
-        editor.revealRange(new vscode.Range(position, position));
+        default:
+          console.warn('Unknown webview command:', message.command);
       }
     } catch (error) {
-      this.panelOperations.showError(`Failed to open file: ${error}`);
+      ErrorHandler.handleError(
+        error,
+        ErrorHandler.createContext('MessageHandler', 'handleMessage', { command: message.command }),
+        false // Don't show VSCode error message since we show it in the webview
+      );
+      this.reviewPanel.showError(
+        `Failed to handle message: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
-  }
-
-  private async handleSubmitComments(): Promise<void> {
-    try {
-      // Execute the submit comments command
-      await vscode.commands.executeCommand('branchReview.submitComments');
-    } catch (error) {
-      this.panelOperations.showError(`Failed to submit comments: ${error}`);
-    }
-  }
-
-  private async sendCommentsUpdate(): Promise<void> {
-    const comments = this.commentStorage.getAllComments();
-    this.panelOperations.postMessage({
-      command: WEBVIEW_COMMANDS.COMMENTS_UPDATED,
-      comments,
-    });
-  }
-
-  private generateCommentId(): string {
-    return Date.now().toString() + Math.random().toString(36).substr(2, 9);
-  }
-
-  private getCurrentFileDiff(filePath: string): FileDiff | undefined {
-    const currentDiff = this.getCurrentDiff();
-    return currentDiff.find(diff => diff.filePath === filePath);
   }
 }

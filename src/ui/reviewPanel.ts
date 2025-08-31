@@ -1,185 +1,155 @@
 import * as vscode from 'vscode';
-import { GitService, FileDiff } from '../services/gitService';
-import { CommentStorage, Comment } from '../services/commentStorage';
-import { WEBVIEW_COMMANDS } from '../constants';
-import { WebviewRenderer, WebviewData } from './webviewRenderer';
-import { ReviewModeManager } from './reviewModeManager';
-import { MessageHandler } from './messageHandler';
-import * as Prism from 'prismjs';
+import { GitBranchManager, GitDiffExecutor, GitStatusChecker, FileDiff } from '../services';
+import { CommentStorage } from '../services';
+import { WEBVIEW_COMMANDS } from '../services/constants';
+import { WebviewRenderer, WebviewData } from './WebviewRenderer';
+import { MessageHandler } from './MessageHandler';
+import { PanelLifecycleManager, ReviewStateManager, ReviewLoadingManager } from './managers';
 
-// Import all PrismJS language components (298+ languages)
-// Using the official loader function with no arguments loads ALL languages
-const loadLanguages = require('prismjs/components/');
-loadLanguages(); // Load all 298+ languages
-
+/**
+ * Coordinates the review panel by orchestrating specialized managers
+ * Focused on high-level coordination rather than implementation details
+ */
 export class ReviewPanel {
-  private panel: vscode.WebviewPanel | undefined;
-  private modeManager: ReviewModeManager;
   private messageHandler: MessageHandler;
   private renderer: WebviewRenderer | undefined;
-  private currentDiff: FileDiff[] = [];
-  private currentWarningMessage: string | undefined;
+  private panelManager: PanelLifecycleManager;
+  private stateManager: ReviewStateManager;
+  private loadingManager: ReviewLoadingManager;
 
   constructor(
     private context: vscode.ExtensionContext,
-    private gitService: GitService,
+    private gitBranchManager: GitBranchManager,
+    private gitDiffExecutor: GitDiffExecutor,
+    private gitStatusChecker: GitStatusChecker,
     private commentStorage: CommentStorage,
     private workspaceRoot: string
   ) {
-    this.modeManager = new ReviewModeManager(gitService, workspaceRoot);
+    // Initialize specialized managers
+    this.stateManager = new ReviewStateManager();
+    this.panelManager = new PanelLifecycleManager(
+      context,
+      async message => await this.messageHandler.handleMessage(message)
+    );
+    this.loadingManager = new ReviewLoadingManager(this.panelManager);
+
+    // Initialize message handler with manager-based callbacks
     this.messageHandler = new MessageHandler(
-      gitService,
+      gitBranchManager,
+      gitDiffExecutor,
       commentStorage,
       this,
-      this.modeManager,
       workspaceRoot,
-      diff => this.updateCurrentDiff(diff),
+      diff => this.stateManager.setCurrentDiff(diff),
       (currentBranch, baseBranch, diff) => this.loadReviewContent(currentBranch, baseBranch, diff),
-      () => this.currentDiff
+      () => this.stateManager.getCurrentDiff()
     );
   }
 
   getCurrentBaseBranch(): string {
-    return this.modeManager.getCurrentBaseBranch();
+    return this.stateManager.getCurrentBaseBranch();
   }
 
-  getCurrentReviewMode(): 'branch-compare' | 'working-changes' {
-    return this.modeManager.getCurrentMode();
-  }
-
-  // Panel management methods (merged from PanelManager)
+  // Delegate panel management to PanelLifecycleManager
   createPanel(): vscode.WebviewPanel {
-    if (this.panel) {
-      this.panel.dispose();
-    }
-
-    this.panel = vscode.window.createWebviewPanel(
-      'branchReview',
-      'Branch Review',
-      vscode.ViewColumn.One,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'out', 'webview')],
-      }
-    );
-
-    return this.panel;
+    return this.panelManager.createPanel();
   }
 
   getPanel(): vscode.WebviewPanel | undefined {
-    return this.panel;
+    return this.panelManager.getPanel();
   }
 
   dispose(): void {
-    if (this.panel) {
-      this.panel.dispose();
-      this.panel = undefined;
-    }
+    this.panelManager.dispose();
   }
 
   postMessage(message: any): void {
-    if (this.panel) {
-      this.panel.webview.postMessage(message);
-    }
+    this.panelManager.postMessage(message);
   }
 
   showError(message: string): void {
-    this.postMessage({
-      command: WEBVIEW_COMMANDS.SHOW_ERROR,
-      message,
-    });
-  }
-
-  showWarning(message: string): void {
-    this.currentWarningMessage = message;
-    this.postMessage({
-      command: WEBVIEW_COMMANDS.SHOW_WARNING,
-      message,
-    });
-  }
-
-  hideWarning(): void {
-    this.currentWarningMessage = undefined;
+    this.loadingManager.showError(message);
   }
 
   updateLoadingStatus(message: string): void {
-    this.postMessage({
-      command: WEBVIEW_COMMANDS.UPDATE_LOADING_STATUS,
-      message,
-    });
+    this.loadingManager.updateLoadingStatus(message);
   }
 
   hideLoading(): void {
-    this.postMessage({
-      command: WEBVIEW_COMMANDS.HIDE_LOADING,
-    });
+    this.loadingManager.hideLoading();
   }
 
   async showReview(currentBranch: string, baseBranch: string, diff: FileDiff[]) {
-    this.currentDiff = diff;
-    this.modeManager.setBaseBranch(baseBranch);
+    // Update state
+    this.stateManager.setCurrentDiff(diff);
+    this.stateManager.setCurrentBaseBranch(baseBranch);
 
     // Show panel with loading state immediately
-    this.showLoadingPanel(currentBranch, baseBranch);
+    this.loadingManager.showLoadingPanel(currentBranch, baseBranch);
 
     // Then load the actual content
     await this.loadReviewContent(currentBranch, baseBranch, diff);
   }
 
   async showReviewWithLoading(currentBranch: string) {
-    // Show loading panel immediately with minimal info
-    this.showLoadingPanel(currentBranch, 'main');
-
     try {
-      // Determine the appropriate mode and get initial diff
-      this.updateLoadingStatus('Detecting main branch...');
-      const result = await this.modeManager.determineInitialMode(currentBranch);
+      // Get main branch and current diff
+      this.loadingManager.updateLoadingStatus('Detecting main branch...');
+      const mainBranch = await this.gitBranchManager.getMainBranch(this.workspaceRoot);
+      this.stateManager.setCurrentBaseBranch(mainBranch);
 
-      if (result.shouldShowError) {
-        this.showError(result.shouldShowError);
+      // Show loading panel immediately
+      this.loadingManager.showLoadingPanel(currentBranch, mainBranch);
+
+      // Check for basic error conditions
+      if (currentBranch === mainBranch) {
+        this.loadingManager.showError(
+          `You are already on the main branch (${mainBranch}). Please switch to a feature branch to start a review.`
+        );
         return;
       }
 
-      if (result.shouldShowWarning) {
-        this.showWarning(result.shouldShowWarning);
+      // Get diff for comparison
+      this.loadingManager.updateLoadingStatus('Getting diff...');
+      const diff = await this.gitDiffExecutor.generateDiffFromMain(this.workspaceRoot);
+
+      if (diff.length === 0) {
+        this.loadingManager.showError(
+          'No differences found between current branch and main branch'
+        );
+        return;
       }
 
-      // Set the diff for later use
-      this.currentDiff = result.diff;
-
-      // Load the full content
-      await this.loadReviewContent(currentBranch, result.baseBranch, result.diff);
+      // Set the diff and load content
+      this.stateManager.setCurrentDiff(diff);
+      await this.loadReviewContent(currentBranch, mainBranch, diff);
     } catch (error) {
-      this.showError(`Failed to load review: ${error}`);
+      this.loadingManager.showError(`Failed to load review: ${error}`);
     }
-  }
-
-  private showLoadingPanel(currentBranch: string, baseBranch: string) {
-    const panel = this.createPanel();
-
-    // Set up message handling
-    panel.webview.onDidReceiveMessage(
-      async message => {
-        await this.messageHandler.handleMessage(message);
-      },
-      undefined,
-      this.context.subscriptions
-    );
-
-    // Set loading HTML
-    panel.webview.html = this.getLoadingHtml(currentBranch, baseBranch);
   }
 
   private async loadReviewContent(currentBranch: string, baseBranch: string, diff: FileDiff[]) {
     try {
-      this.updateLoadingStatus('Rendering diff...');
+      this.loadingManager.updateLoadingStatus('Rendering diff...');
+
+      // CRITICAL FIX: Update the current base branch to maintain dropdown selection
+      // This ensures that when refresh is clicked, it uses the user-selected branch
+      // instead of reverting to the default main branch
+      this.stateManager.setCurrentBaseBranch(baseBranch);
 
       // Get all branches for branch selector
-      const allBranches = await this.gitService.getAllBranches(this.workspaceRoot);
+      const allBranches = await this.gitBranchManager.getAllBranches(this.workspaceRoot);
 
-      // Calculate diff stats
-      const diffStats = this.calculateDiffStats(diff);
+      // Check for uncommitted changes to provide better description
+      const hasUncommittedChanges = await this.gitStatusChecker.hasUncommittedChanges(
+        this.workspaceRoot
+      );
+      const uncommittedFilesCount = hasUncommittedChanges
+        ? await this.gitStatusChecker.getUncommittedFilesCount(this.workspaceRoot)
+        : 0;
+
+      // Calculate diff stats using state manager
+      const diffStats = this.stateManager.calculateDiffStats();
 
       // Prepare webview data
       const webviewData: WebviewData = {
@@ -187,139 +157,38 @@ export class ReviewPanel {
         currentBranch,
         baseBranch,
         allBranches,
-        reviewMode: this.modeManager.getCurrentMode(),
         diffStats,
-        warningMessage: this.currentWarningMessage,
+        hasUncommittedChanges,
+        uncommittedFilesCount,
+        warningMessage: this.stateManager.getCurrentWarningMessage(),
       };
 
       // Render the content
-      const panel = this.getPanel();
+      const panel = this.panelManager.getPanel();
       if (panel) {
         // Initialize renderer if needed
         if (!this.renderer) {
           this.renderer = new WebviewRenderer(panel, this.context);
         }
-        panel.webview.html = this.renderer.render(webviewData);
+        this.panelManager.setHtml(this.renderer.renderWebviewHtml(webviewData));
       }
 
       // Load comments after rendering
       await this.loadComments();
 
-      this.hideLoading();
+      this.loadingManager.hideLoading();
     } catch (error) {
-      this.showError(`Failed to load review content: ${error}`);
+      this.loadingManager.showError(`Failed to load review content: ${error}`);
     }
   }
 
   private async loadComments() {
-    const comments = this.commentStorage.getValidCommentsForDiff(this.currentDiff);
-    this.postMessage({
+    const comments = this.commentStorage.getValidCommentsForDiff(
+      this.stateManager.getCurrentDiff()
+    );
+    this.panelManager.postMessage({
       command: WEBVIEW_COMMANDS.COMMENTS_UPDATED,
       comments,
     });
-  }
-
-  private updateCurrentDiff(diff: FileDiff[]) {
-    this.currentDiff = diff;
-  }
-
-  private calculateDiffStats(diff: FileDiff[]): { added: number; removed: number } {
-    let added = 0;
-    let removed = 0;
-
-    diff.forEach(fileDiff => {
-      fileDiff.hunks.forEach(hunk => {
-        hunk.lines.forEach(line => {
-          if (line.type === 'added') added++;
-          else if (line.type === 'removed') removed++;
-        });
-      });
-    });
-
-    return { added, removed };
-  }
-
-  private getLoadingHtml(currentBranch: string, baseBranch: string): string {
-    return `
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Branch Review</title>
-        <style>
-          body {
-            font-family: var(--vscode-font-family);
-            color: var(--vscode-foreground);
-            background-color: var(--vscode-editor-background);
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-          }
-          .loading-container {
-            text-align: center;
-            max-width: 500px;
-          }
-          .loading-spinner {
-            width: 40px;
-            height: 40px;
-            border: 4px solid var(--vscode-progressBar-background);
-            border-top: 4px solid var(--vscode-progressBar-foreground);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-          }
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-          .loading-title {
-            font-size: 24px;
-            font-weight: bold;
-            margin-bottom: 10px;
-          }
-          .loading-subtitle {
-            font-size: 16px;
-            color: var(--vscode-descriptionForeground);
-            margin-bottom: 20px;
-          }
-          .loading-status {
-            font-size: 14px;
-            color: var(--vscode-descriptionForeground);
-            font-style: italic;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="loading-container">
-          <div class="loading-spinner"></div>
-          <div class="loading-title">Branch Review</div>
-          <div class="loading-subtitle">Comparing ${currentBranch} with ${baseBranch}</div>
-          <div class="loading-status" id="loading-status">Loading...</div>
-        </div>
-
-        <script>
-          const vscode = acquireVsCodeApi();
-
-          // Listen for loading status updates
-          window.addEventListener('message', event => {
-            const message = event.data;
-            switch (message.command) {
-              case 'updateLoadingStatus':
-                const statusElement = document.getElementById('loading-status');
-                if (statusElement) {
-                  statusElement.textContent = message.message;
-                }
-                break;
-            }
-          });
-        </script>
-      </body>
-      </html>
-    `;
   }
 }

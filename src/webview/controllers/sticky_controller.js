@@ -79,9 +79,9 @@ export default class StickyController extends Controller {
       const isSticky = rect.top <= stickyTop + 5; // Add small buffer for floating point precision
 
       if (isSticky) {
-        // When sticky: rectangle shape, full borders, no top margin to prevent overlap
+        // When sticky: rectangle shape, NO top border to prevent dual border, no top margin
         fileHeader.style.borderRadius = '0';
-        fileHeader.style.borderTop = '1px solid #d0d7de';
+        fileHeader.style.borderTop = 'none'; // Remove top border to prevent dual border
         fileHeader.style.marginTop = '0';
       } else {
         // When normal: rounded top corners, no top border (uses parent's border)

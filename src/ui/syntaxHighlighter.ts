@@ -1,10 +1,46 @@
 import * as path from 'path';
 import * as Prism from 'prismjs';
 
-// Import all PrismJS language components (298+ languages)
-// Using the official loader function with no arguments loads ALL languages
+// Load only essential languages at startup to reduce memory usage
+// VSCode extensions need to be careful with dynamic imports and file loading
 const loadLanguages = require('prismjs/components/');
-loadLanguages(); // Load all 298+ languages
+
+// Load only the most commonly used languages to reduce memory footprint
+// This reduces memory from ~50MB (298 languages) to ~5MB (essential languages)
+const ESSENTIAL_LANGUAGES = [
+  'javascript',
+  'typescript',
+  'jsx',
+  'tsx',
+  'python',
+  'java',
+  'csharp',
+  'cpp',
+  'c',
+  'go',
+  'rust',
+  'php',
+  'ruby',
+  'swift',
+  'kotlin',
+  'scala',
+  'html',
+  'css',
+  'scss',
+  'json',
+  'yaml',
+  'markdown',
+  'bash',
+  'sql',
+  'xml',
+];
+
+// Load essential languages at startup
+try {
+  loadLanguages(ESSENTIAL_LANGUAGES);
+} catch (error) {
+  console.warn('Failed to load some syntax highlighting languages:', error);
+}
 
 export class SyntaxHighlighter {
   // Add server-side syntax highlighting using PrismJS
@@ -14,18 +50,17 @@ export class SyntaxHighlighter {
     let language = SyntaxHighlighter.getLanguageFromExtension(extension);
 
     try {
-      // Escape HTML first for security
-      const escapedContent = SyntaxHighlighter.escapeHtml(content);
-
-      // If we have a supported language, apply Prism.js highlighting
+      // If we have a supported language that's already loaded, apply highlighting
       if (language && Prism.languages[language]) {
         const highlighted = Prism.highlight(content, Prism.languages[language], language);
         return highlighted;
       }
 
-      // Fallback to escaped content without highlighting
-      return escapedContent;
+      // Fallback to escaped content without highlighting for unsupported languages
+      return SyntaxHighlighter.escapeHtml(content);
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn(`Syntax highlighting failed for ${filePath}:`, errorMessage);
       return SyntaxHighlighter.escapeHtml(content);
     }
   }

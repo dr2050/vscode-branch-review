@@ -1,0 +1,115 @@
+import { simpleGit, SimpleGit } from 'simple-git';
+import { MAIN_BRANCH_NAMES } from '../constants';
+
+/**
+ * Handles git branch operations - getting current, main, and all branches
+ */
+export class GitBranchManager {
+  private git: SimpleGit | undefined;
+
+  async getCurrentBranch(workspaceRoot: string): Promise<string> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    const status = await this.git.status();
+    return status.current || 'HEAD';
+  }
+
+  async getMainBranch(workspaceRoot: string): Promise<string> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    try {
+      // Method 1: Try to get the default branch from git config
+      try {
+        const defaultBranch = await this.git.raw(['symbolic-ref', 'refs/remotes/origin/HEAD']);
+        if (defaultBranch) {
+          const branchName = defaultBranch.trim().replace('refs/remotes/origin/', '');
+          return branchName;
+        }
+      } catch (e) {}
+
+      // Method 2: Check both local and remote branches for common names
+      const [localBranches, remoteBranches] = await Promise.all([
+        this.git.branch(['-l']).catch(() => ({ all: [] })),
+        this.git.branch(['-r']).catch(() => ({ all: [] })),
+      ]);
+
+      const allBranches = [
+        ...localBranches.all,
+        ...remoteBranches.all.map(branch => branch.replace('origin/', '')),
+      ];
+
+      // Check for common main branch names in order of preference
+      for (const mainBranchName of MAIN_BRANCH_NAMES) {
+        if (allBranches.includes(mainBranchName)) {
+          return mainBranchName;
+        }
+      }
+
+      // Fallback: return the first branch or 'main'
+      return allBranches.length > 0 ? allBranches[0] : 'main';
+    } catch (error) {
+      console.error('Error getting main branch:', error);
+      return 'main'; // Safe fallback
+    }
+  }
+
+  async getAllBranches(workspaceRoot: string): Promise<string[]> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    try {
+      const branches = await this.git.branch(['-a']);
+      return branches.all
+        .filter(branch => !branch.startsWith('remotes/origin/HEAD'))
+        .map(branch => {
+          // Clean up branch names
+          return branch
+            .replace('remotes/origin/', '')
+            .replace(/^\*\s*/, '') // Remove current branch indicator
+            .trim();
+        })
+        .filter((branch, index, array) => array.indexOf(branch) === index); // Remove duplicates
+    } catch (error) {
+      console.error('Error getting all branches:', error);
+      return [];
+    }
+  }
+
+  async getCommonAncestor(workspaceRoot: string, baseBranch: string): Promise<string> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    try {
+      const currentBranch = await this.getCurrentBranch(workspaceRoot);
+
+      // Handle edge case: if baseBranch is the same as current branch, use HEAD~1 or fallback
+      if (baseBranch === currentBranch) {
+        return baseBranch;
+      }
+
+      const ancestor = await this.git.raw(['merge-base', baseBranch, currentBranch]);
+      const ancestorHash = ancestor.trim();
+
+      // Validate that we got a valid hash
+      if (!ancestorHash || ancestorHash.length === 0) {
+        console.warn(
+          `Empty common ancestor between ${baseBranch} and ${currentBranch}, falling back to baseBranch`
+        );
+        return baseBranch;
+      }
+
+      return ancestorHash;
+    } catch (error) {
+      console.error('Error getting common ancestor:', error);
+      // Fallback to baseBranch if merge-base fails
+      console.warn(`Falling back to direct branch comparison: ${baseBranch}`);
+      return baseBranch;
+    }
+  }
+}

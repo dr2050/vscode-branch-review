@@ -2,3 +2,4 @@
 export { createStartReviewCommand } from './startReview';
 export { createSubmitCommentsCommand } from './submitComments';
 export { createClearCommentsCommand } from './clearComments';
+export * from './CommandHelper';

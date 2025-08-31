@@ -1,4 +1,15 @@
 /* Modern Comment System - Consistent Design */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - Comment containers and layouts (.br-comment*)
+ * - Comment forms and textareas
+ * - Comment headers and metadata
+ * - Comment action buttons (edit, delete, etc.)
+ * - Comment highlighting and navigation
+ * - Form elements within comment context
+ *
+ * ❌ DO NOT add: General buttons (use _buttons.css), diff-related comment buttons (use _diff.css)
+ */
 
 /* Comment display row styling */
 .br-comment-display-row {
@@ -113,30 +124,81 @@
 .br-comment-text {
   font-size: 14px;
   line-height: 1.5;
-  white-space: pre-wrap;
   color: #24292f;
   margin: 0;
+  font-family: var(--font-family-sans);
+}
+
+/* Markdown formatting in comments */
+.br-comment-text .br-inline-code {
+  background-color: rgba(175, 184, 193, 0.2);
+  border-radius: 3px;
+  font-size: 85%;
+  margin: 0;
+  padding: 0.2em 0.4em;
+  font-family: var(--font-family-mono);
+  color: #24292f;
+}
+
+.br-comment-text .br-code-block {
+  background-color: #f6f8fa;
+  border-radius: 6px;
+  font-size: 85%;
+  line-height: 1.45;
+  overflow: auto;
+  padding: 16px;
+  margin: 8px 0;
+  border: 1px solid #d0d7de;
+}
+
+.br-comment-text .br-code-block code {
+  background: transparent;
+  border: 0;
+  display: inline;
+  line-height: inherit;
+  margin: 0;
+  overflow: visible;
+  padding: 0;
+  word-wrap: normal;
+  font-family: var(--font-family-mono);
+  color: #24292f;
+}
+
+.br-comment-text strong {
+  font-weight: 600;
+}
+
+.br-comment-text em {
+  font-style: italic;
 }
 
 /* Form elements within comment body */
 .br-comment-textarea {
   width: 100%;
   min-height: 80px;
+  max-height: 300px; /* Prevent excessive growth */
   padding: 12px;
   border: 1px solid #d0d7de;
   border-radius: 6px;
-  resize: vertical;
+  resize: none; /* Disable manual resize since we're auto-resizing */
   font-family: var(--font-family-sans);
   font-size: 14px;
   line-height: 1.5;
   background-color: #ffffff;
   margin-bottom: 12px;
+  overflow-y: hidden; /* Hide scrollbar initially */
+  transition: height 0.1s ease; /* Smooth height transitions */
 }
 
 .br-comment-textarea:focus {
   outline: none;
   border-color: #0969da;
   box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.1);
+}
+
+/* When textarea content exceeds max-height, enable scrolling */
+.br-comment-textarea.scrollable {
+  overflow-y: auto;
 }
 
 .br-comment-form-actions {

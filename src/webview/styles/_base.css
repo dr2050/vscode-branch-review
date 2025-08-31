@@ -1,4 +1,14 @@
 /* Base styles and reset */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - CSS custom properties (variables)
+ * - Base element styles (html, body, *, etc.)
+ * - Typography definitions
+ * - Global resets and normalizations
+ * - Scrollbar styling
+ *
+ * ❌ DO NOT add component-specific styles here
+ */
 :root {
   /* Color tokens */
   --color-text-primary: #24292e;

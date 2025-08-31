@@ -1,22 +1,42 @@
-# Development files
-.vscode/**
-.vscode-test/**
-out/test/**
+# Source files (compiled versions are in out/)
 src/**
 tsconfig.json
-!out/**
-# Exclude source maps from out directory
-**/*.map
 
-# Documentation that shouldn't be in package
-src/webview/README.md
-src/webview/FILE_STRUCTURE.md
-src/webview/EVENTS.md
-src/test/README.md
+# AI guidance files (development only)
+AGENTS.md
+**/AGENTS.md
+ARCHITECTURE.md
+DEVELOPMENT_GUIDE.md
 TEST_SUMMARY.md
+
+# Test files and directories
+tests/**
+**/*.test.ts
+**/*.test.js
+**/*.spec.ts
+**/*.spec.js
+
+# Development configuration
+.vscode/**
+eslint.config.js
+babel.config.js
+scripts/**
+.prettierrc
+package-lock.json
+
+# Build artifacts
+**/*.map
+*.vsix
+
+# Git and CI
+.git/**
+.gitignore
+.github/**
+
+# Documentation not needed in package
 img/example.gif
 
-# Node modules and build files - exclude all except production dependencies
+# Node modules - exclude all except production dependencies
 node_modules/**
 # Include production dependencies for simple-git
 !node_modules/simple-git/**
@@ -25,19 +45,34 @@ node_modules/**
 !node_modules/ms/**
 # Include prismjs for server-side syntax highlighting
 !node_modules/prismjs/**
-*.vsix
+# Include vscode-diff for diff algorithm (critical for performance fixes)
+!node_modules/vscode-diff/**
 
-# Git and CI
-.git/**
-.gitignore
-.github/**
-
-# Development config
-.cursorrules
-**/*.test.ts
-**/*.spec.ts
-scripts/**
+# Exclude unnecessary files from included node_modules
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/*.test.js
+node_modules/**/*.spec.js
+node_modules/**/*.map
+node_modules/**/README.md
+node_modules/**/readme.md
+node_modules/**/CHANGELOG.md
+node_modules/**/changelog.md
+node_modules/**/LICENSE
+node_modules/**/license.md
+node_modules/**/.npmignore
+node_modules/**/.gitignore
 
 # Logs and temp files
 **/*.log
-**/.*
+.DS_Store
+**/.DS_Store
+
+# Keep essential files (these are NOT excluded)
+# - package.json (manifest)
+# - README.md (user documentation)
+# - CHANGELOG.md (user documentation)
+# - LICENSE.md (legal requirement)
+# - out/** (compiled extension code)
+# - img/ico.png (extension icon)
+# - Required node_modules dependencies (listed above)

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { GitService, CommentStorage } from './services';
+import { ServiceFactory } from './services';
 import { ReviewPanel } from './ui';
 import {
   createStartReviewCommand,
@@ -9,35 +9,37 @@ import {
 
 export async function activate(context: vscode.ExtensionContext) {
   try {
-    // Initialize core services
-    const gitService = new GitService();
-    const commentStorage = new CommentStorage(context);
+    // Create all services with proper dependency injection
+    const services = ServiceFactory.createServices(context);
     let currentReviewPanel: ReviewPanel | undefined;
 
-    // Helper functions for command access to shared state
+    // Helper functions for panel management
     const getCurrentReviewPanel = () => currentReviewPanel;
     const setCurrentReviewPanel = (panel: ReviewPanel | undefined) => {
       currentReviewPanel = panel;
     };
 
-    // Register all commands
+    // Register commands using the service factory
     const startReviewCommand = await createStartReviewCommand(
       context,
-      gitService,
-      commentStorage,
+      services.gitStatusChecker,
+      services.gitBranchManager,
+      services.gitDiffExecutor,
+      services.commentStorage,
       getCurrentReviewPanel,
       setCurrentReviewPanel
     );
 
     const submitCommentsCommand = await createSubmitCommentsCommand(
-      gitService,
-      commentStorage,
+      services.gitBranchManager,
+      services.gitDiffExecutor,
+      services.gitStatusChecker,
+      services.commentStorage,
       getCurrentReviewPanel
     );
 
-    const clearCommentsCommand = await createClearCommentsCommand(commentStorage);
+    const clearCommentsCommand = await createClearCommentsCommand(services.commentStorage);
 
-    // Add all commands to subscriptions
     context.subscriptions.push(startReviewCommand, submitCommentsCommand, clearCommentsCommand);
   } catch (error) {
     throw error;

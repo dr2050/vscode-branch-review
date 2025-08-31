@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.7.0]
+
+### 🔄 Unified Review Mode
+- **Single Comprehensive View**: Replaced dual-mode system with unified approach showing all branch changes
+- **Common Ancestor Algorithm**: Uses `git merge-base` to find the right starting point for comparisons
+- **Committed + Uncommitted Changes**: See all your work in one view - no more switching between modes
+- **Smarter Comparisons**: Avoids showing unrelated changes from base branch that occurred after branching
+- **Cleaner Interface**: Removed mode toggle complexity, streamlined user experience
+- **Better User Feedback**: Clear indication of what changes are included (committed vs committed+uncommitted)
+
+### 🎯 Algorithm Improvements
+- **Merge-Base Detection**: Automatically finds common ancestor between branches
+- **Working Directory Integration**: Includes uncommitted changes seamlessly with committed changes
+- **Reduced Noise**: Only shows changes relevant to your branch, not base branch evolution
+
+### 🎯 Line Marker System
+- **Visual Indicators**: Added line markers to show uncommitted changes in diff view
+- **Smart Consecutive Deletion Handling**: Only shows one triangle for consecutive deleted lines
+- **Clean Architecture**: Refactored into modular pipeline for better maintainability
+
+### 🏗️ Code Organization
+- **Modular Structure**: Split large classes into focused, single-responsibility components
+- **Service Layer**: Organized core services (git, comments, constants) into dedicated directory
+- **UI Components**: Separated UI logic into specialized components (panels, renderers, handlers)
+- **Pipeline Architecture**: Created extensible diff processing pipeline system
+
+### 📚 Documentation
+- **Updated README**: Clear explanation of the unified approach and how it works
+- **Better Descriptions**: Improved UI text to explain what changes are being shown
+
 ## [0.6.2]
 
 ### Bug Fixes
@@ -19,7 +49,6 @@
 - **Intelligent Warnings**: Contextual warnings when using suboptimal review modes with actionable guidance
 - **Empty State Messages**: Helpful guidance when no changes are available to review
 - **Enhanced User Experience**: Persistent header warnings and improved mode switching feedback
-
 ## [0.5.0]
 
 ### Advanced Comment Storage System
