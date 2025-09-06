@@ -10,35 +10,63 @@
 
 ## Core Principles
 
+### Code Reusability is PARAMOUNT
+- **MANDATORY**: Scan entire codebase BEFORE creating any new UI component
+- **NEVER duplicate existing UI functionality** - reuse and extend instead
+- **Use `codebase_search`** to find existing components, managers, and templates
+- **Check all UI directories** (`managers/`, `messageHandlers/`, `rendering/`, `templates/`)
+- **Extend existing components** rather than creating new ones when possible
+- **Reuse existing templates** and compose them for new layouts
+
 ### Template System is MANDATORY
 - **NEVER** write inline HTML in rendering classes
 - **ALWAYS** use the template system from `templates/`
 - **ALL HTML** must be defined in template files
+- **REUSE existing templates** before creating new ones
+- **COMPOSE existing templates** to build complex layouts
 
 ### Manager Pattern for Complex Components
 - Large components should be broken into specialized managers
 - Each manager handles ONE specific concern
 - Main components orchestrate, don't implement everything
+- **REUSE existing managers** when functionality overlaps
 
 ### Message Handler Pattern
 - Break message handling into focused sub-handlers
 - Each handler manages ONE type of message
 - Route messages to appropriate specialized handlers
+- **EXTEND existing handlers** rather than creating new ones when possible
 
 ## Required Patterns
 
-### Template Usage
+### Template Usage and Reuse
 ```typescript
-✅ CORRECT:
-import { emptyDiffTemplate } from '../templates';
+✅ CORRECT: Reuse existing templates
+import { emptyDiffTemplate, buttonTemplate } from '../templates';
 
 generateEmptyMessage(): string {
-  return emptyDiffTemplate();
+  return emptyDiffTemplate();  // Reuse existing template
 }
 
-❌ WRONG:
+generateActionButton(): string {
+  return buttonTemplate('Refresh', 'click->refresh');  // Reuse existing template
+}
+
+✅ CORRECT: Compose existing templates
+generateComplexLayout(): string {
+  const button = buttonTemplate('Save', 'click->save');
+  const emptyState = emptyDiffTemplate();
+  return `<div class="br-layout">${button}${emptyState}</div>`;
+}
+
+❌ WRONG: Creating inline HTML
 generateEmptyMessage(): string {
   return `<div class="br-empty-diff">...</div>`;  // NEVER do this!
+}
+
+❌ WRONG: Duplicating existing template functionality
+generateMyButton(): string {
+  return `<button class="br-button">Save</button>`;  // buttonTemplate already exists!
 }
 ```
 
@@ -136,43 +164,67 @@ Data → ContentGenerator → Templates → TemplateProcessor → WebviewRendere
 
 ### Adding New UI Components
 
-1. **Determine Component Type**:
+1. **🔍 SCAN CODEBASE FIRST (MANDATORY)**:
+   - **Use `codebase_search`** to find existing components with similar functionality
+   - **Search all UI directories**: `managers/`, `messageHandlers/`, `rendering/`, `templates/`
+   - **Check existing templates** for reusable HTML structures
+   - **Look for similar patterns** in existing component implementations
+   - **NEVER proceed without this step**
+
+2. **♻️ Evaluate Reuse Options**:
+   - **Can you extend an existing component** instead of creating new?
+   - **Can you reuse existing templates** and compose them?
+   - **Can you add methods to existing manager** while maintaining single responsibility?
+   - **Can you extend existing message handler** for new message types?
+   - **Only create new component if truly needed**
+
+3. **Determine Component Type**:
    - **Panel/Container**: Main UI component (e.g., `ReviewPanel`)
    - **Renderer**: Converts data to HTML (e.g., `WebviewRenderer`)
    - **Manager**: Handles specific concern (e.g., `PanelLifecycleManager`)
    - **Handler**: Processes messages/events (e.g., `CommentMessageHandler`)
 
-2. **Choose Directory**:
+4. **Choose Directory**:
    - Main components → `ui/[Component].ts`
    - Managers → `ui/managers/`
    - Message handlers → `ui/messageHandlers/`
    - Rendering logic → `ui/rendering/`
    - Templates → `ui/templates/`
 
-3. **Follow Patterns**: Use existing components as templates, break complex components into managers
+5. **Follow Patterns**: Use existing components as templates, break complex components into managers
 
 ## Prohibited Practices
 
 **NEVER:**
-1. Write inline HTML in rendering classes
-2. Create "god components" that handle everything
-3. Mix rendering logic with business logic
-4. Skip the template system
-5. Create circular dependencies between UI components
-6. Handle multiple message types in one handler
+1. **Create new UI components without scanning codebase first** - ALWAYS search for existing functionality
+2. **Duplicate existing UI functionality** - reuse and extend instead
+3. **Create new templates when existing ones can be reused** - compose existing templates
+4. Write inline HTML in rendering classes
+5. Create "god components" that handle everything
+6. Mix rendering logic with business logic
+7. Skip the template system
+8. Create circular dependencies between UI components
+9. Handle multiple message types in one handler
 
 ## Required Practices
 
 **ALWAYS:**
-1. Use templates for ALL HTML generation
-2. Break complex components into managers
-3. Write tests FIRST (TDD approach)
-4. Follow the established patterns
-5. Keep components focused and small
-6. Update barrel exports (`index.ts`)
+1. **SCAN CODEBASE** using `codebase_search` before creating new UI components
+2. **REUSE AND EXTEND** existing components, managers, and templates
+3. **COMPOSE EXISTING TEMPLATES** rather than creating new ones
+4. Use templates for ALL HTML generation
+5. Break complex components into managers
+6. Write tests FIRST (TDD approach)
+7. Follow the established patterns
+8. Keep components focused and small
+9. Update barrel exports (`index.ts`)
 
 ## Checklist for New UI Components
 
+- [ ] **SCANNED CODEBASE** for existing similar functionality using `codebase_search`
+- [ ] **EVALUATED REUSE OPTIONS** - extending existing components vs creating new
+- [ ] **VERIFIED NO DUPLICATION** - not reinventing existing UI functionality
+- [ ] **REUSED EXISTING TEMPLATES** where possible instead of creating new ones
 - [ ] Component has single, clear responsibility
 - [ ] Uses template system (no inline HTML)
 - [ ] Placed in correct directory

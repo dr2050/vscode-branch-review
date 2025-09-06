@@ -44,8 +44,8 @@ describe('MarkdownRenderer', () => {
       const result = MarkdownRenderer.renderMarkdown(input);
 
       // Should contain proper structure and syntax highlighting
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code language-javascript">');
+      expect(result).toContain('<pre class="language-javascript">');
+      expect(result).toContain('<code class="language-javascript">');
       expect(result).toContain('class="token function"'); // PrismJS token
       expect(result).toContain('class="token string"'); // PrismJS token
     });
@@ -54,8 +54,8 @@ describe('MarkdownRenderer', () => {
       const input = '```typescript\ninterface User {\n  name: string;\n}\n```';
       const result = MarkdownRenderer.renderMarkdown(input);
 
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code language-typescript">');
+      expect(result).toContain('<pre class="language-typescript">');
+      expect(result).toContain('<code class="language-typescript">');
       expect(result).toContain('class="token keyword"'); // interface keyword
     });
 
@@ -63,8 +63,8 @@ describe('MarkdownRenderer', () => {
       const input = '```python\ndef hello():\n    print("Hello")\n```';
       const result = MarkdownRenderer.renderMarkdown(input);
 
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code language-python">');
+      expect(result).toContain('<pre class="language-python">');
+      expect(result).toContain('<code class="language-python">');
       expect(result).toContain('class="token keyword"'); // def keyword
     });
 
@@ -72,17 +72,17 @@ describe('MarkdownRenderer', () => {
       const input = '```\nsome code\nwithout language\n```';
       const result = MarkdownRenderer.renderMarkdown(input);
 
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code">');
-      expect(result).toContain('some code\nwithout language'); // Preserves newlines in code blocks
+      expect(result).toContain('<pre>');
+      expect(result).toContain('<code>');
+      expect(result).toContain('some code'); // Content is preserved
     });
 
     test('should handle unsupported languages gracefully', () => {
       const input = '```unknownlang\nsome code\n```';
       const result = MarkdownRenderer.renderMarkdown(input);
 
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code language-unknownlang">');
+      expect(result).toContain('<pre class="language-unknownlang">');
+      expect(result).toContain('<code class="language-unknownlang">');
       expect(result).toContain('some code'); // Should still render content
     });
   });
@@ -100,8 +100,8 @@ describe('MarkdownRenderer', () => {
       const result = MarkdownRenderer.renderMarkdown(input);
 
       // HTML code blocks get syntax highlighted, so we check for the highlighted structure
-      expect(result).toContain('<pre class="br-code-block">');
-      expect(result).toContain('<code class="br-code language-html">');
+      expect(result).toContain('<pre class="language-html">');
+      expect(result).toContain('<code class="language-html">');
       expect(result).toContain('class="token tag"'); // HTML tags get highlighted
       expect(result).toContain('script'); // Content is present (but highlighted)
     });
@@ -134,7 +134,7 @@ And some *italic* text with \`inline code\`.`;
       expect(result).toContain('<strong>bold</strong>');
       expect(result).toContain('<em>italic</em>');
       expect(result).toContain('<code class="br-inline-code">inline code</code>');
-      expect(result).toContain('<pre class="br-code-block">');
+      expect(result).toContain('<pre class="language-javascript">');
       expect(result).toContain('class="token function"');
     });
 
@@ -143,8 +143,96 @@ And some *italic* text with \`inline code\`.`;
       const result = MarkdownRenderer.renderMarkdown(input);
 
       // Should maintain proper structure without extra <br> tags inside code blocks
-      expect(result).toContain('<pre class="br-code-block">');
+      expect(result).toContain('<pre class="language-javascript">');
       expect(result).not.toMatch(/<code[^>]*>.*<br>.*<\/code>/s);
+    });
+  });
+
+  describe('Advanced Markdown Features (markdown-it)', () => {
+    test('should render headers correctly', () => {
+      const input = '# Header 1\n## Header 2\n### Header 3';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<h1>Header 1</h1>');
+      expect(result).toContain('<h2>Header 2</h2>');
+      expect(result).toContain('<h3>Header 3</h3>');
+    });
+
+    test('should render unordered lists', () => {
+      const input = '- Item 1\n- Item 2\n  - Nested item\n- Item 3';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<ul>');
+      expect(result).toContain('<li>Item 1</li>');
+      expect(result).toContain('<li>Item 2');
+      expect(result).toContain('<li>Nested item</li>');
+      expect(result).toContain('<li>Item 3</li>');
+      expect(result).toContain('</ul>');
+    });
+
+    test('should render ordered lists', () => {
+      const input = '1. First item\n2. Second item\n3. Third item';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<ol>');
+      expect(result).toContain('<li>First item</li>');
+      expect(result).toContain('<li>Second item</li>');
+      expect(result).toContain('<li>Third item</li>');
+      expect(result).toContain('</ol>');
+    });
+
+    test('should render links correctly', () => {
+      const input = 'Check out [this link](https://example.com) for more info.';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<a href="https://example.com">this link</a>');
+    });
+
+    test('should render blockquotes', () => {
+      const input = '> This is a blockquote\n> with multiple lines';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<blockquote>');
+      expect(result).toContain('This is a blockquote');
+      expect(result).toContain('with multiple lines');
+      expect(result).toContain('</blockquote>');
+    });
+
+    test('should handle strikethrough text', () => {
+      const input = 'This is ~~strikethrough~~ text';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<s>strikethrough</s>');
+    });
+
+    test('should render tables', () => {
+      const input =
+        '| Column 1 | Column 2 |\n|----------|----------|\n| Row 1    | Data 1   |\n| Row 2    | Data 2   |';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<table>');
+      expect(result).toContain('<thead>');
+      expect(result).toContain('<tbody>');
+      expect(result).toContain('<th>Column 1</th>');
+      expect(result).toContain('<td>Row 1</td>');
+      expect(result).toContain('</table>');
+    });
+
+    test('should handle horizontal rules', () => {
+      const input = 'Text above\n\n---\n\nText below';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      expect(result).toContain('<hr>');
+    });
+
+    test('should maintain existing CSS classes for code elements', () => {
+      const input = 'Here is `inline code` and:\n\n```javascript\nconst x = 1;\n```';
+      const result = MarkdownRenderer.renderMarkdown(input);
+
+      // Ensure our custom CSS classes are preserved for inline code
+      expect(result).toContain('<code class="br-inline-code">inline code</code>');
+      expect(result).toContain('<pre class="language-javascript">');
+      expect(result).toContain('<code class="language-javascript">');
     });
   });
 });

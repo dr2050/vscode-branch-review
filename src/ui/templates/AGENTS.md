@@ -10,16 +10,26 @@
 
 ## Core Principles
 
+### Template Reusability is CRITICAL
+- **MANDATORY**: Scan existing templates BEFORE creating any new template
+- **NEVER duplicate existing template functionality** - reuse and compose instead
+- **Use `codebase_search`** to find existing templates with similar structure
+- **COMPOSE existing templates** to build complex layouts
+- **EXTEND existing templates** with additional parameters when needed
+- **Only create new templates when truly unique functionality is required**
+
 ### ALL HTML MUST BE IN TEMPLATES
 - **NEVER** write HTML anywhere else in the codebase
 - **ALWAYS** create templates for new HTML structures
 - **NO EXCEPTIONS** - even small HTML snippets must use templates
+- **REUSE existing templates** before creating new ones
 
 ### Template Organization
 Each template file has a specific purpose:
 - **FileTemplates.ts**: File containers, headers, file-level structures
 - **DiffTemplates.ts**: Diff tables, rows, hunks, diff-specific elements
 - **UITemplates.ts**: Markers, empty states, loading messages, UI components
+- **SCAN ALL FILES** before adding new templates to find reusable ones
 
 ### Template Function Pattern
 Always use this consistent pattern for template functions:
@@ -33,20 +43,46 @@ export const templateName = (params: { key: type }) => `
 
 ## Required Patterns
 
-### Template Creation and Usage
+### Template Reuse and Composition
 ```typescript
-✅ CORRECT:
+✅ CORRECT: Reuse existing templates
 // In templates/UITemplates.ts
 export const buttonTemplate = (text: string, action: string) => `
   <button class="br-button" data-action="${action}">${text}</button>
 `;
 
-// In rendering class
+// In rendering class - REUSE existing template
 import { buttonTemplate } from '../templates';
 const html = buttonTemplate('Save', 'click->comment#save');
 
-❌ WRONG:
-// In rendering class
+✅ CORRECT: Compose existing templates
+import { buttonTemplate, emptyDiffTemplate } from '../templates';
+
+const complexLayout = () => `
+  <div class="br-layout">
+    ${buttonTemplate('Refresh', 'click->refresh')}
+    ${emptyDiffTemplate()}
+  </div>
+`;
+
+✅ CORRECT: Extend existing templates with new parameters
+export const enhancedButtonTemplate = (text: string, action: string, disabled = false) => `
+  <button
+    class="br-button ${disabled ? 'disabled' : ''}"
+    data-action="${action}"
+    ${disabled ? 'disabled' : ''}
+  >
+    ${text}
+  </button>
+`;
+
+❌ WRONG: Creating duplicate functionality
+// buttonTemplate already exists!
+export const myButtonTemplate = (text: string) => `
+  <button class="br-button">${text}</button>
+`;
+
+❌ WRONG: Inline HTML in rendering class
 const html = `<button class="br-button">Save</button>`;  // NEVER!
 ```
 
@@ -74,13 +110,30 @@ export const diffRowTemplate = (data: DiffRowData) => `
 `;
 ```
 
-### Template Composition
+### Template Composition and Reuse Patterns
 ```typescript
-// Break complex templates into smaller, reusable parts
+// ✅ CORRECT: Break complex templates into smaller, reusable parts
 const rowContentTemplate = (content: string) => `<td>${content}</td>`;
 
 const rowTemplate = (cells: string[]) => `
   <tr class="br-diff-row">
+    ${cells.map(cell => rowContentTemplate(cell)).join('')}
+  </tr>
+`;
+
+// ✅ CORRECT: Compose existing templates for complex layouts
+const diffSectionTemplate = (title: string, rows: string[]) => `
+  <div class="br-diff-section">
+    <h3>${title}</h3>
+    <table class="br-diff-table">
+      ${rows.map(row => rowTemplate([row])).join('')}
+    </table>
+  </div>
+`;
+
+// ✅ CORRECT: Reuse and extend existing templates
+const enhancedRowTemplate = (cells: string[], isHighlighted = false) => `
+  <tr class="br-diff-row ${isHighlighted ? 'br-highlighted' : ''}">
     ${cells.map(cell => rowContentTemplate(cell)).join('')}
   </tr>
 `;
@@ -113,12 +166,25 @@ Examples of what belongs here:
 
 ### Adding New Templates
 
-1. **Determine Category**: Ask "What type of HTML structure is this?"
+1. **🔍 SCAN EXISTING TEMPLATES FIRST (MANDATORY)**:
+   - **Use `codebase_search`** to find existing templates with similar structure
+   - **Search all template files**: `FileTemplates.ts`, `DiffTemplates.ts`, `UITemplates.ts`
+   - **Look for reusable components** that can be composed or extended
+   - **Check for similar HTML patterns** that already exist
+   - **NEVER proceed without this step**
+
+2. **♻️ Evaluate Reuse Options**:
+   - **Can you reuse an existing template** with different parameters?
+   - **Can you compose existing templates** to achieve the desired layout?
+   - **Can you extend an existing template** with additional optional parameters?
+   - **Only create new template if truly unique functionality is required**
+
+3. **Determine Category**: Ask "What type of HTML structure is this?"
    - File-related → `FileTemplates.ts`
    - Diff table/row → `DiffTemplates.ts`
    - UI component/state → `UITemplates.ts`
 
-2. **Create Template Function**:
+4. **Create Template Function** (only if reuse is not possible):
    ```typescript
    export const myTemplate = (data: TemplateData) => `
      <div class="br-my-component">
@@ -128,7 +194,7 @@ Examples of what belongs here:
    `;
    ```
 
-3. **Define TypeScript Interface** (if complex):
+5. **Define TypeScript Interface** (if complex):
    ```typescript
    interface MyTemplateData {
      title: string;
@@ -137,7 +203,7 @@ Examples of what belongs here:
    }
    ```
 
-4. **Use in Rendering Classes**:
+6. **Use in Rendering Classes**:
    ```typescript
    // In rendering class
    import { myTemplate } from '../templates';
@@ -171,25 +237,35 @@ Examples of what belongs here:
 ## Prohibited Practices
 
 **NEVER:**
-1. Write HTML outside of templates
-2. Create templates in rendering classes
-3. Mix template logic with business logic
-4. Forget to export new templates
-5. Create overly complex templates
-6. Skip TypeScript types for template parameters
+1. **Create new templates without scanning existing ones first** - ALWAYS search for reusable templates
+2. **Duplicate existing template functionality** - reuse and compose instead
+3. **Create new templates when existing ones can be extended** - add parameters to existing templates
+4. Write HTML outside of templates
+5. Create templates in rendering classes
+6. Mix template logic with business logic
+7. Forget to export new templates
+8. Create overly complex templates
+9. Skip TypeScript types for template parameters
 
 ## Required Practices
 
 **ALWAYS:**
-1. Create templates for ALL HTML structures
-2. Use appropriate template file (File/Diff/UI)
-3. Export templates from their files
-4. Use TypeScript interfaces for complex data
-5. Follow established naming conventions
-6. Keep templates focused and reusable
+1. **SCAN EXISTING TEMPLATES** using `codebase_search` before creating new ones
+2. **REUSE AND COMPOSE** existing templates whenever possible
+3. **EXTEND EXISTING TEMPLATES** with additional parameters when needed
+4. Create templates for ALL HTML structures
+5. Use appropriate template file (File/Diff/UI)
+6. Export templates from their files
+7. Use TypeScript interfaces for complex data
+8. Follow established naming conventions
+9. Keep templates focused and reusable
 
 ## Checklist for New Templates
 
+- [ ] **SCANNED EXISTING TEMPLATES** for similar functionality using `codebase_search`
+- [ ] **EVALUATED REUSE OPTIONS** - composing/extending existing templates vs creating new
+- [ ] **VERIFIED NO DUPLICATION** - not recreating existing template functionality
+- [ ] **ATTEMPTED COMPOSITION** - tried combining existing templates first
 - [ ] Template placed in correct file (File/Diff/UI)
 - [ ] Uses proper naming convention
 - [ ] Has TypeScript interface (if complex)

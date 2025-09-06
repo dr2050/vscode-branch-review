@@ -70,7 +70,7 @@ The generated file is what gets loaded by the webview. **Never edit the generate
 
 ### `_prism.css` - Syntax Highlighting
 - Code syntax highlighting tokens
-- GitHub theme colors
+- Modern theme colors
 - Language-specific styling
 - **ADD HERE**: Syntax highlighting, code styling
 

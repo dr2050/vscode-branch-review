@@ -82,6 +82,8 @@
   font-family: var(--font-family-mono);
   font-size: 12px;
   table-layout: auto;
+  border-radius: 0 0 8px 8px; /* Round bottom corners to match container */
+  overflow: hidden; /* Ensure table content respects rounded corners */
 }
 
 .br-diff-row {

@@ -1,6 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
+import * as vscode from 'vscode';
 import { simpleGit, SimpleGit } from 'simple-git';
 import { GitBranchManager, GitStatusChecker, GitDiffExecutor } from '../../src/services';
 import { WebviewRenderer } from '../../src/ui/webviewRenderer';
@@ -16,6 +17,37 @@ export function createGitServices() {
   const gitDiffExecutor = new GitDiffExecutor(gitStatusChecker, gitBranchManager);
 
   return { gitBranchManager, gitStatusChecker, gitDiffExecutor };
+}
+
+export function createMockContext(): vscode.ExtensionContext {
+  return {
+    subscriptions: [],
+    workspaceState: {
+      get: jest.fn(),
+      update: jest.fn(),
+      keys: jest.fn(() => []),
+    },
+    globalState: {
+      get: jest.fn(),
+      update: jest.fn(),
+      setKeysForSync: jest.fn(),
+      keys: jest.fn(() => []),
+    },
+    extensionPath: '/mock/extension/path',
+    extensionUri: { scheme: 'file', path: '/mock/extension/path' } as vscode.Uri,
+    environmentVariableCollection: {} as any,
+    asAbsolutePath: jest.fn((relativePath: string) => `/mock/extension/path/${relativePath}`),
+    storageUri: { scheme: 'file', path: '/mock/storage' } as vscode.Uri,
+    storagePath: '/mock/storage',
+    globalStorageUri: { scheme: 'file', path: '/mock/global/storage' } as vscode.Uri,
+    globalStoragePath: '/mock/global/storage',
+    logUri: { scheme: 'file', path: '/mock/log' } as vscode.Uri,
+    logPath: '/mock/log',
+    extensionMode: 1, // vscode.ExtensionMode.Test
+    extension: {} as vscode.Extension<any>,
+    secrets: {} as any,
+    languageModelAccessInformation: {} as any,
+  } as vscode.ExtensionContext;
 }
 export class TestGitRepo {
   private tempDir: string = '';

@@ -1,0 +1,22 @@
+{
+  "baseBranch": "main",
+  "currentBranch": "feature-branch",
+  "fileDiffs": [
+    {
+      "filePath": "src/test.ts",
+      "status": "modified",
+      "oldContent": "old content",
+      "newContent": "old content",
+      "hunks": []
+    }
+  ],
+  "metadata": {
+    "totalFiles": 1,
+    "totalAdditions": 0,
+    "totalDeletions": 0,
+    "languages": [
+      "TypeScript"
+    ]
+  },
+  "timestamp": "2025-08-31T11:10:30.572Z"
+}

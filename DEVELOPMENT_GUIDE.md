@@ -384,9 +384,12 @@ Before making ANY changes to the codebase:
 
 ### Service Layer
 - `src/services/index.ts` - All service exports and core interfaces
-- `src/services/comments/` - Comment storage and validation
+- `src/services/abstractions/` - Storage abstractions for decoupling from VSCode
+- `src/services/comments/` - Comment storage and validation with abstraction support
+- `src/services/communication/` - Real-time UI notifications for MCP integration
 - `src/services/git/` - Git operations (branch, status)
 - `src/services/diff/` - Diff processing (parsing, execution, content)
+- `src/services/ui/` - UI-related services (base branch reading, state management)
 
 ### UI Layer
 - `src/ui/ReviewPanel.ts` - Main webview panel management
@@ -394,9 +397,15 @@ Before making ANY changes to the codebase:
 - `src/ui/templates/` - **ALL HTML templates** (mandatory for HTML generation)
 - `src/ui/MessageHandler.ts` - Communication between extension and webview
 
+### Frontend (Stimulus Controllers)
+- `src/webview/controllers/file_tree_controller.js` - File tree sidebar navigation
+- `src/webview/controllers/search_controller.js` - Enhanced search with file path support
+- `src/webview/styles/_file_tree.css` - File tree sidebar styling
+
 ### Testing
 - `tests/behavioral/` - Integration tests covering user scenarios (90 tests)
 - `tests/stimulus/` - Frontend Stimulus controller tests (27 tests)
+- `tests/` - Individual feature tests (100+ tests covering MCP, comments, git, etc.)
 - `tests/helpers/testHelper.ts` - Test utilities and setup
 
 ## 🎯 Success Metrics
@@ -406,10 +415,12 @@ A well-organized codebase should have:
 - **Logical directory structure** that groups related functionality
 - **Small, focused classes** with single responsibilities
 - **Minimal dependencies** between unrelated components
-- **Comprehensive tests** that survive refactoring (117 total: 90 behavioral + 27 Stimulus)
+- **Comprehensive tests** that survive refactoring (217 total: 90 behavioral + 27 Stimulus + 100 individual feature tests)
 - **Consistent patterns** throughout the codebase
 - **Template-based HTML generation** with no inline HTML
 - **ServiceFactory usage** for all service creation
+- **Storage abstraction** for decoupling from VSCode API
+- **Modern MCP integration** with zero-configuration setup
 
 Following these guidelines ensures the codebase remains maintainable, testable, and easy for both humans and AI to understand and modify.
 
@@ -433,7 +444,7 @@ Following these guidelines ensures the codebase remains maintainable, testable, 
 ### After Implementation:
 - [ ] **Refactor for clarity** (TDD Refactor phase)
 - [ ] Run `npm test` to ensure no regressions
-- [ ] **Verify all 117 tests pass** (90 behavioral + 27 Stimulus)
+- [ ] **Verify all 217 tests pass** (90 behavioral + 27 Stimulus + 100 individual feature tests)
 - [ ] Update imports if files were moved/renamed
 - [ ] Ensure no inline HTML exists outside templates
 - [ ] Confirm ServiceFactory usage for any new services

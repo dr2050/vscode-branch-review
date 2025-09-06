@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline';"
+      content="default-src 'none'; script-src 'nonce-{{nonce}}'; style-src 'unsafe-inline'; connect-src http://localhost:*;"
     />
     <title>Branch Review</title>
     {{cssPlaceholder}}
@@ -70,6 +70,7 @@
             <span class="br-changes-description">{{changesDescription}}</span>
           </div>
           <div class="br-refresh-section">
+            {{fileTreeButton}}
             <button
               class="br-btn br-btn-refresh"
               data-action="click->app#refreshDiff"
@@ -91,8 +92,12 @@
           </div>
         </div>
         <div class="br-header-right">
+          <!-- Diff Stats -->
+          <div class="br-diff-stats">{{diffStats}}</div>
+
+          <!-- Row 2: Comment Navigation + Action Buttons -->
           <div class="br-controls">
-            <!-- Comment Navigation -->
+            <!-- Left: Comment Navigation -->
             <div class="br-comment-navigation" data-controller="comment-navigation">
               <span class="br-comment-count" data-comment-navigation-target="count"
                 >No comments</span
@@ -119,38 +124,38 @@
               </div>
             </div>
 
-            <button
-              class="br-btn br-btn-danger"
-              data-action="click->app#deleteAllComments"
-              data-app-target="deleteAllButton"
-              title="Delete all comments in this diff"
-              disabled
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                style="margin-right: 4px"
+            <!-- Right: Action Buttons -->
+            <div class="br-action-buttons">
+              <button
+                class="br-btn br-btn-danger"
+                data-action="click->app#deleteAllComments"
+                data-app-target="deleteAllButton"
+                title="Delete all comments in this diff"
+                disabled
               >
-                <path
-                  d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.748 1.748 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.149ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"
-                />
-              </svg>
-              Delete All Comments
-            </button>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  style="margin-right: 4px"
+                >
+                  <path
+                    d="M11 1.75V3h2.25a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1 0-1.5H5V1.75C5 .784 5.784 0 6.75 0h2.5C10.216 0 11 .784 11 1.75ZM4.496 6.675l.66 6.6a.25.25 0 0 0 .249.225h5.19a.25.25 0 0 0 .249-.225l.66-6.6a.75.75 0 0 1 1.492.149l-.66 6.6A1.748 1.748 0 0 1 10.595 15h-5.19a1.748 1.748 0 0 1-1.741-1.575l-.66-6.6a.75.75 0 1 1 1.492-.149ZM6.5 1.75V3h3V1.75a.25.25 0 0 0-.25-.25h-2.5a.25.25 0 0 0-.25.25Z"
+                  />
+                </svg>
+                Delete All
+              </button>
 
-            <button
-              class="br-btn br-btn-primary"
-              data-action="click->app#submitComments"
-              data-app-target="submitButton"
-              disabled
-            >
-              🚀 Submit Review to Chat
-            </button>
-          </div>
-          <div class="br-diff-stats-section">
-            <div class="br-diff-stats">{{diffStats}}</div>
+              <button
+                class="br-btn br-btn-primary"
+                data-action="click->app#submitComments"
+                data-app-target="submitButton"
+                disabled
+              >
+                🚀 Submit Review to Chat
+              </button>
+            </div>
           </div>
         </div>
       </div>

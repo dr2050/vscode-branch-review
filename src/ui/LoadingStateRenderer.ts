@@ -87,7 +87,7 @@ export class LoadingStateRenderer {
         <script>
           const vscode = acquireVsCodeApi();
 
-          // Listen for loading status updates
+          // Listen for loading status updates and error messages
           window.addEventListener('message', event => {
             const message = event.data;
             switch (message.command) {
@@ -95,6 +95,20 @@ export class LoadingStateRenderer {
                 const statusElement = document.getElementById('loading-status');
                 if (statusElement) {
                   statusElement.textContent = message.message;
+                }
+                break;
+              case 'showError':
+                // Replace loading content with error message
+                const container = document.querySelector('.loading-container');
+                if (container) {
+                  container.innerHTML = \`
+                    <div style="color: #f85149; font-size: 18px; font-weight: bold; margin-bottom: 16px;">
+                      ⚠️ Error
+                    </div>
+                    <div style="color: #656d76; font-size: 14px; line-height: 1.5; text-align: left; max-width: 400px;">
+                      \${message.message}
+                    </div>
+                  \`;
                 }
                 break;
             }

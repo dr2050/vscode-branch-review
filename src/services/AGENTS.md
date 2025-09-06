@@ -10,6 +10,14 @@
 
 ## Core Principles
 
+### Code Reusability is CRITICAL
+- **MANDATORY**: Scan entire codebase BEFORE creating any new service
+- **NEVER duplicate existing functionality** - extend and reuse instead
+- **Use `codebase_search`** to find existing services with similar functionality
+- **Check all service directories** (`comments/`, `git/`, `diff/`, `ai/`, etc.)
+- **Extend existing services** rather than creating new ones when possible
+- **Compose existing service methods** rather than rewriting logic
+
 ### Single Responsibility Principle
 - **NEVER** create "god classes" that handle multiple concerns
 - Each service class must have ONE clear purpose
@@ -19,6 +27,7 @@
 - **ALWAYS** use `ServiceFactory` for service creation
 - **NEVER** create services manually with `new`
 - Add new services to the factory, don't create them manually
+- **CHECK existing services in factory** before adding new ones
 
 ### Directory Organization
 Group related services in subdirectories with proper barrel exports:
@@ -81,22 +90,36 @@ export class ServiceFactory {
 
 ### Adding New Services
 
-1. **Determine Responsibility**: Ask "What is this service's SINGLE responsibility?"
+1. **🔍 SCAN CODEBASE FIRST (MANDATORY)**:
+   - **Use `codebase_search`** to find existing services with similar functionality
+   - **Search all service directories**: `comments/`, `git/`, `diff/`, `ai/`, `markdown/`
+   - **Check ServiceFactory** for existing services that might be extended
+   - **Look for similar patterns** in existing service implementations
+   - **NEVER proceed without this step**
 
-2. **Find Correct Directory**:
+2. **♻️ Evaluate Reuse Options**:
+   - **Can you extend an existing service** instead of creating new?
+   - **Can you compose existing service methods** to achieve the goal?
+   - **Can you add methods to existing service** while maintaining single responsibility?
+   - **Only create new service if truly needed**
+
+3. **Determine Responsibility**: Ask "What is this service's SINGLE responsibility?"
+
+4. **Find Correct Directory**:
    - Comment-related → `comments/`
    - Git operations → `git/branch/` or `git/status/`
    - Diff processing → `diff/parsing/`, `diff/execution/`, or `diff/content/`
+   - AI functionality → `ai/`
    - Cross-cutting concerns → Consider if it belongs in `shared/`
 
-3. **Follow Naming Convention**:
+5. **Follow Naming Convention**:
    - **PascalCase** for class files: `GitBranchManager.ts`
    - **Descriptive names** that indicate purpose
    - **Avoid generic names** like `Helper`, `Util`, `Manager` (unless specific)
 
-4. **Update Factory**: Add service creation to `ServiceFactory.ts` and wire dependencies
+6. **Update Factory**: Add service creation to `ServiceFactory.ts` and wire dependencies
 
-5. **Update Exports**: Export from appropriate `index.ts` barrel export
+7. **Update Exports**: Export from appropriate `index.ts` barrel export
 
 ### Testing Requirements
 - **Write tests FIRST** (TDD approach)
@@ -106,23 +129,31 @@ export class ServiceFactory {
 ## Prohibited Practices
 
 **NEVER:**
-1. Create services without using ServiceFactory
-2. Mix different concerns in one service
-3. Create services directly in UI components
-4. Skip barrel exports (`index.ts`)
-5. Create circular dependencies
+1. **Create new services without scanning codebase first** - ALWAYS search for existing functionality
+2. **Duplicate existing service functionality** - extend and reuse instead
+3. Create services without using ServiceFactory
+4. Mix different concerns in one service
+5. Create services directly in UI components
+6. Skip barrel exports (`index.ts`)
+7. Create circular dependencies
 
 ## Required Practices
 
 **ALWAYS:**
-1. Write tests FIRST (TDD approach)
-2. Use existing patterns from similar services
-3. Keep classes small and focused
-4. Update ServiceFactory when adding services
-5. Follow the established directory structure
+1. **SCAN CODEBASE** using `codebase_search` before creating new services
+2. **REUSE AND EXTEND** existing services when possible
+3. **COMPOSE EXISTING METHODS** rather than rewriting logic
+4. Write tests FIRST (TDD approach)
+5. Use existing patterns from similar services
+6. Keep classes small and focused
+7. Update ServiceFactory when adding services
+8. Follow the established directory structure
 
 ## Checklist for New Services
 
+- [ ] **SCANNED CODEBASE** for existing similar functionality using `codebase_search`
+- [ ] **EVALUATED REUSE OPTIONS** - extending existing services vs creating new
+- [ ] **VERIFIED NO DUPLICATION** - not reinventing existing functionality
 - [ ] Service has single, clear responsibility
 - [ ] Placed in correct subdirectory
 - [ ] Uses PascalCase naming

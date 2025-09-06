@@ -104,15 +104,18 @@ export default class SearchController extends Controller {
     const regex = new RegExp(escapedQuery, 'gi');
 
     codeContentCells.forEach((cell, cellIndex) => {
+      // Check if this is a code content cell (has <pre>) or a file path cell
       const codeElement = cell.querySelector('pre');
-      if (codeElement) {
-        const originalText = codeElement.textContent;
+      const targetElement = codeElement || cell; // Use the cell itself if no <pre> found
+
+      if (targetElement) {
+        const originalText = targetElement.textContent;
         let match;
 
         while ((match = regex.exec(originalText)) !== null) {
           matchCount++;
           this.currentMatches.push({
-            element: codeElement,
+            element: targetElement,
             text: match[0],
             index: match.index,
           });
@@ -130,7 +133,7 @@ export default class SearchController extends Controller {
             }
           );
 
-          codeElement.innerHTML = highlightedText;
+          targetElement.innerHTML = highlightedText;
         }
       }
     });

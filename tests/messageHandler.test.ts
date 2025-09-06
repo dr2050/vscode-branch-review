@@ -95,6 +95,7 @@ describe('MessageHandler - Submit Comments', () => {
           { id: 'comment-2', text: 'Test comment 2' },
         ],
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
       };
 
       // Mock vscode.commands.executeCommand to resolve successfully
@@ -218,18 +219,11 @@ describe('MessageHandler - Submit Comments', () => {
         command: 'unknownCommand',
       };
 
-      // Spy on console.warn to verify it's called for unknown commands
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
-
       // Act
       await messageHandler.handleMessage(unknownMessage);
 
-      // Assert
+      // Assert - should silently ignore unknown commands
       expect(vscode.commands.executeCommand).not.toHaveBeenCalled();
-      expect(consoleSpy).toHaveBeenCalledWith('Unknown webview command:', 'unknownCommand');
-
-      // Cleanup
-      consoleSpy.mockRestore();
     });
   });
 

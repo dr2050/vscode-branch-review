@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.8.0]
+
+### 🤖 AI-Powered Code Review
+- **Zero-Configuration MCP Integration**: AI integration now works automatically with no manual setup required
+- **Cursor Extension API**: Uses modern Cursor Extension API for automatic MCP server registration
+- **Per-Workspace Isolation**: Each workspace gets its own dedicated MCP server instance to avoid conflicts
+- **Stdio Transport**: Modern stdio-based MCP communication instead of HTTP for better reliability
+- **File-Based Storage**: Workspace-specific comment storage with real-time UI synchronization
+- **Smart Comments**: AI comments appear with "🤖 AI" author tag and include helpful suggestions for improvements
+- **Enhanced MCP Tools**: Complete tool suite including create, edit, delete, and list comment operations
+- **Real-Time Updates**: File watchers enable immediate UI updates when MCP server modifies comments
+- **Automatic Registration**: Extension automatically registers and manages MCP servers without user intervention
+
+### 🔧 Enhanced Features
+- **File Tree Sidebar**: Collapsible sidebar showing all changed files with quick navigation and file statistics
+- **Enhanced Search**: Search functionality now includes both code content and file paths for comprehensive navigation
+- **Untracked File Detection**: Improved detection and inclusion of untracked files in diffs
+- **Complete Branch View**: See all your changes including files you've created but not yet committed
+- **Markdown Rendering**: Enhanced markdown processing with better syntax highlighting integration
+- **Comment Validation**: Comprehensive comment validation system with content, field, and visibility validators
+- **Diff Processing**: Enhanced diff processing with better statistics and performance
+
 ## [0.7.0]
 
 ### 🔄 Unified Review Mode

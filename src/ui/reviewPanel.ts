@@ -5,6 +5,7 @@ import { WEBVIEW_COMMANDS } from '../services/constants';
 import { WebviewRenderer, WebviewData } from './WebviewRenderer';
 import { MessageHandler } from './MessageHandler';
 import { PanelLifecycleManager, ReviewStateManager, ReviewLoadingManager } from './managers';
+import { commentTemplate } from './templates/UITemplates';
 
 /**
  * Coordinates the review panel by orchestrating specialized managers
@@ -26,7 +27,7 @@ export class ReviewPanel {
     private workspaceRoot: string
   ) {
     // Initialize specialized managers
-    this.stateManager = new ReviewStateManager();
+    this.stateManager = new ReviewStateManager(workspaceRoot);
     this.panelManager = new PanelLifecycleManager(
       context,
       async message => await this.messageHandler.handleMessage(message)
@@ -44,6 +45,8 @@ export class ReviewPanel {
       (currentBranch, baseBranch, diff) => this.loadReviewContent(currentBranch, baseBranch, diff),
       () => this.stateManager.getCurrentDiff()
     );
+
+    // Initialize MCP integration service
   }
 
   getCurrentBaseBranch(): string {
@@ -137,6 +140,10 @@ export class ReviewPanel {
       // instead of reverting to the default main branch
       this.stateManager.setCurrentBaseBranch(baseBranch);
 
+      // CRITICAL FIX: Update the current diff so loadComments() gets the correct data
+      // Without this, getCurrentDiff() returns stale data and comments fail validation
+      this.stateManager.setCurrentDiff(diff);
+
       // Get all branches for branch selector
       const allBranches = await this.gitBranchManager.getAllBranches(this.workspaceRoot);
 
@@ -152,6 +159,7 @@ export class ReviewPanel {
       const diffStats = this.stateManager.calculateDiffStats();
 
       // Prepare webview data
+
       const webviewData: WebviewData = {
         diff,
         currentBranch,
@@ -182,13 +190,71 @@ export class ReviewPanel {
     }
   }
 
-  private async loadComments() {
-    const comments = this.commentStorage.getValidCommentsForDiff(
-      this.stateManager.getCurrentDiff()
-    );
+  /**
+   * Get MCP server status for UI display
+   */
+  public async getMCPStatus(): Promise<{
+    status: 'running' | 'stopped' | 'error' | 'disabled';
+    port?: number;
+  }> {
+    try {
+      // Check if MCP is enabled in settings first
+      const config = vscode.workspace.getConfiguration('branchReview');
+      const mcpEnabled = config.get<boolean>('mcp.enabled', false);
+
+      if (!mcpEnabled) {
+        return { status: 'disabled' };
+      }
+
+      // With stdio transport, we don't have server status - just return enabled
+      return { status: 'running' };
+    } catch {
+      return { status: 'error' };
+    }
+  }
+
+  public async loadComments() {
+    // Get ALL comments, not just valid ones, so edited comments are always shown
+    // The frontend will handle displaying them appropriately
+    const allComments = this.commentStorage.getAllComments();
+
+    // Filter to only comments for files in the current diff
+    const currentDiff = this.stateManager.getCurrentDiff();
+    const filePaths = new Set(currentDiff.map(diff => diff.filePath));
+    const relevantComments = allComments.filter(comment => filePaths.has(comment.filePath));
+
+    // Add preRenderedHtml to comments for proper frontend display
+    const commentsWithRenderedHtml = this.addRenderedHtmlToComments(relevantComments);
+
     this.panelManager.postMessage({
       command: WEBVIEW_COMMANDS.COMMENTS_UPDATED,
-      comments,
+      comments: commentsWithRenderedHtml,
+    });
+  }
+
+  /**
+   * Add pre-rendered HTML to comments for frontend display
+   */
+  private addRenderedHtmlToComments(comments: any[]): any[] {
+    return comments.map(comment => ({
+      ...comment,
+      preRenderedHtml: this.renderCommentHtml(comment),
+    }));
+  }
+
+  /**
+   * Pre-render comment HTML using the template system
+   */
+  private renderCommentHtml(comment: any): string {
+    return commentTemplate({
+      id: comment.id,
+      filePath: comment.filePath,
+      startLine: comment.startLine,
+      endLine: comment.endLine,
+      text: comment.text,
+      renderedHtml: comment.renderedHtml,
+      actor: comment.actor,
+      timestamp: comment.timestamp,
     });
   }
 }

@@ -1,4 +1,3 @@
-import * as vscode from 'vscode';
 import { AdvancedLinesDiffComputer } from 'vscode-diff';
 
 export interface LineMarker {
@@ -15,7 +14,7 @@ export class VSCodeGutterCalculator {
    * Calculate line markers for a file by comparing HEAD vs working directory
    * Uses the same vscode-diff library that VSCode uses internally
    */
-  async getLineMarkers(filePath: string, workspaceRoot?: string): Promise<LineMarker[]> {
+  async getLineMarkers(filePath: string, workspaceRoot: string): Promise<LineMarker[]> {
     try {
       // Get both file contents
       const originalContent = await this.getFileContentFromHEAD(filePath, workspaceRoot);
@@ -55,17 +54,8 @@ export class VSCodeGutterCalculator {
       const { promisify } = require('util');
       const execAsync = promisify(exec);
 
-      // Use provided workspace root for tests, otherwise use VSCode workspace
-      let cwd: string;
-      if (workspaceRoot) {
-        cwd = workspaceRoot;
-      } else {
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-        if (!workspaceFolder) {
-          return null;
-        }
-        cwd = workspaceFolder.uri.fsPath;
-      }
+      // Use provided workspace root
+      const cwd = workspaceRoot;
 
       const { stdout } = await execAsync(`git show HEAD:"${filePath}"`, {
         cwd,
@@ -83,20 +73,11 @@ export class VSCodeGutterCalculator {
    */
   private async getCurrentFileContent(
     filePath: string,
-    workspaceRoot?: string
+    workspaceRoot: string
   ): Promise<string | null> {
     try {
       // Use provided workspace root for tests, otherwise use VSCode workspace
-      let basePath: string;
-      if (workspaceRoot) {
-        basePath = workspaceRoot;
-      } else {
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-        if (!workspaceFolder) {
-          return null;
-        }
-        basePath = workspaceFolder.uri.fsPath;
-      }
+      const basePath = workspaceRoot;
 
       const fs = require('fs');
       const path = require('path');

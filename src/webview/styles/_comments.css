@@ -140,7 +140,9 @@
   color: #24292f;
 }
 
-.br-comment-text .br-code-block {
+.br-comment-text .br-code-block,
+.br-comment-text pre[class*='language-'],
+.br-comment-text pre {
   background-color: #f6f8fa;
   border-radius: 6px;
   font-size: 85%;
@@ -151,7 +153,9 @@
   border: 1px solid #d0d7de;
 }
 
-.br-comment-text .br-code-block code {
+.br-comment-text .br-code-block code,
+.br-comment-text pre[class*='language-'] code,
+.br-comment-text pre code {
   background: transparent;
   border: 0;
   display: inline;
@@ -170,6 +174,16 @@
 
 .br-comment-text em {
   font-style: italic;
+}
+
+/* Remove default margins from markdown-generated paragraphs */
+.br-comment-text p {
+  margin: 0;
+  margin-bottom: 8px;
+}
+
+.br-comment-text p:last-child {
+  margin-bottom: 0;
 }
 
 /* Form elements within comment body */

@@ -62,6 +62,7 @@ export class WebviewRenderer {
       diffContent: dynamicContent.diffContent,
       changesDescription: dynamicContent.changesDescription,
       uris: dynamicContent.uris,
+      fileTreeButton: dynamicContent.fileTreeButton,
     });
 
     // Apply loading state if needed
@@ -81,6 +82,7 @@ export class WebviewRenderer {
     changesDescription: string;
     currentBranchDisplay: string;
     diffContent: string;
+    fileTreeButton: string;
   } {
     return {
       uris: this.uriManager.generateWebviewUris(),
@@ -97,6 +99,7 @@ export class WebviewRenderer {
         data.uncommittedFilesCount
       ),
       diffContent: this.contentGenerator.generateDiffHTML(data.diff),
+      fileTreeButton: this.contentGenerator.generateFileTreeButton(data.diff),
     };
   }
 

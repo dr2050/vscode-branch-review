@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { MessageHandler } from '../src/ui/MessageHandler';
-import { CommentStorage, Comment } from '../src/services';
+import { CommentStorage, Comment, ServiceFactory } from '../src/services';
 import { GitBranchManager, GitDiffExecutor } from '../src/services';
 import { FileDiff } from '../src/services';
 
@@ -37,7 +37,8 @@ describe('Comment Newline Preservation Fix', () => {
       return Promise.resolve();
     });
 
-    commentStorage = new CommentStorage(mockContext);
+    const services = ServiceFactory.createServices(mockContext);
+    commentStorage = services.commentStorage;
     mockGitBranchManager = {} as GitBranchManager;
     mockGitDiffExecutor = {} as GitDiffExecutor;
 
@@ -85,6 +86,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -125,6 +127,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -166,6 +169,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -214,6 +218,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -257,6 +262,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -299,6 +305,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -338,6 +345,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -384,6 +392,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -427,6 +436,7 @@ describe('Comment Newline Preservation Fix', () => {
         text: 'Original text',
         codeSnippet: 'new content',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',

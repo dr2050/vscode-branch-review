@@ -16,7 +16,7 @@ export class GitBranchManager {
     return status.current || 'HEAD';
   }
 
-  async getMainBranch(workspaceRoot: string): Promise<string> {
+  async getDefaultBranch(workspaceRoot: string): Promise<string> {
     if (!this.git) {
       this.git = simpleGit(workspaceRoot);
     }
@@ -52,9 +52,14 @@ export class GitBranchManager {
       // Fallback: return the first branch or 'main'
       return allBranches.length > 0 ? allBranches[0] : 'main';
     } catch (error) {
-      console.error('Error getting main branch:', error);
+      console.error('Error getting default branch:', error);
       return 'main'; // Safe fallback
     }
+  }
+
+  async getMainBranch(workspaceRoot: string): Promise<string> {
+    // Delegate to getDefaultBranch for consistency
+    return this.getDefaultBranch(workspaceRoot);
   }
 
   async getAllBranches(workspaceRoot: string): Promise<string[]> {

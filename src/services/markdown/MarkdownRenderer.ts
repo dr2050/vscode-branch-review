@@ -1,134 +1,62 @@
-import { SyntaxHighlighter } from '../../ui/SyntaxHighlighter';
+import MarkdownIt from 'markdown-it';
+import prism from 'markdown-it-prism';
 
 /**
  * Backend markdown renderer with syntax highlighting support
- * Renders markdown to HTML using existing PrismJS infrastructure
+ * Renders markdown to HTML using markdown-it with existing PrismJS infrastructure
  */
 export class MarkdownRenderer {
+  private static markdownIt: MarkdownIt;
+  /**
+   * Initialize markdown-it instance with prism plugin for syntax highlighting
+   */
+  private static getMarkdownIt(): MarkdownIt {
+    if (!MarkdownRenderer.markdownIt) {
+      MarkdownRenderer.markdownIt = new MarkdownIt({
+        html: false, // Disable HTML for security
+        breaks: true, // Convert line breaks to <br>
+        linkify: true, // Auto-convert URLs to links
+        typographer: false, // Disable smart quotes to maintain compatibility
+      });
+
+      // Use markdown-it-prism plugin for syntax highlighting
+      MarkdownRenderer.markdownIt.use(prism, {
+        highlightInlineCode: false, // We'll handle inline code separately
+      });
+
+      // Custom paragraph renderer - avoid wrapping simple content in <p> tags
+      MarkdownRenderer.markdownIt.renderer.rules.paragraph_open = () => '';
+      MarkdownRenderer.markdownIt.renderer.rules.paragraph_close = (tokens, idx) => {
+        // Add paragraph break only if there's another paragraph following
+        const nextToken = tokens[idx + 1];
+        if (nextToken && nextToken.type === 'paragraph_open') {
+          return '<br><br>';
+        }
+        return '';
+      };
+
+      // Custom renderer for inline code to maintain existing CSS classes
+      MarkdownRenderer.markdownIt.renderer.rules.code_inline = (tokens, idx) => {
+        const token = tokens[idx];
+        const content = MarkdownRenderer.escapeHtml(token.content);
+        return `<code class="br-inline-code">${content}</code>`;
+      };
+    }
+
+    return MarkdownRenderer.markdownIt;
+  }
+
   /**
    * Render markdown text to HTML with syntax highlighting for code blocks
    */
   static renderMarkdown(text: string): string {
     if (!text) return '';
 
-    // Store code blocks temporarily to avoid processing them
-    const codeBlocks: string[] = [];
-    const codeBlockPlaceholder = '___CODE_BLOCK_PLACEHOLDER___';
+    const md = MarkdownRenderer.getMarkdownIt();
+    const result = md.render(text);
 
-    // Extract and replace code blocks with placeholders
-    let html = text.replace(/```(\w+)?\n([\s\S]*?)\n```/g, (match, language, code) => {
-      const lang = language || '';
-
-      let processedCodeBlock: string;
-      if (lang && MarkdownRenderer.isLanguageSupported(lang)) {
-        // Use existing SyntaxHighlighter with fake file extension
-        const fakeFilePath = `temp.${MarkdownRenderer.getExtensionForLanguage(lang)}`;
-        const highlightedCode = SyntaxHighlighter.addSyntaxHighlighting(code, fakeFilePath);
-        processedCodeBlock = `<pre class="br-code-block"><code class="br-code language-${lang}">${highlightedCode}</code></pre>`;
-      } else {
-        // No syntax highlighting, but still escape and structure properly
-        const escapedCode = MarkdownRenderer.escapeHtml(code);
-        processedCodeBlock = `<pre class="br-code-block"><code class="br-code${lang ? ` language-${lang}` : ''}">${escapedCode}</code></pre>`;
-      }
-
-      const index = codeBlocks.length;
-      codeBlocks.push(processedCodeBlock);
-      return `${codeBlockPlaceholder}${index}${codeBlockPlaceholder}`;
-    });
-
-    // Now escape HTML in the remaining text (outside code blocks)
-    html = MarkdownRenderer.escapeHtml(html);
-
-    // Handle inline code (`code`) - escape content
-    html = html.replace(/`([^`]+)`/g, (match, code) => {
-      const escapedCode = MarkdownRenderer.escapeHtml(code);
-      return `<code class="br-inline-code">${escapedCode}</code>`;
-    });
-
-    // Handle basic formatting
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); // **bold**
-    html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>'); // *italic*
-
-    // Handle line breaks (but not inside code blocks)
-    html = html.replace(/\n/g, '<br>');
-
-    // Restore code blocks
-    html = html.replace(
-      new RegExp(`${codeBlockPlaceholder}(\\d+)${codeBlockPlaceholder}`, 'g'),
-      (match, index) => {
-        return codeBlocks[parseInt(index)];
-      }
-    );
-
-    return html;
-  }
-
-  /**
-   * Check if a language is supported by our syntax highlighter
-   */
-  private static isLanguageSupported(language: string): boolean {
-    const supportedLanguages = [
-      'javascript',
-      'typescript',
-      'jsx',
-      'tsx',
-      'python',
-      'java',
-      'csharp',
-      'cpp',
-      'c',
-      'go',
-      'rust',
-      'php',
-      'ruby',
-      'swift',
-      'kotlin',
-      'scala',
-      'html',
-      'css',
-      'scss',
-      'json',
-      'yaml',
-      'markdown',
-      'bash',
-      'sql',
-      'xml',
-    ];
-    return supportedLanguages.includes(language.toLowerCase());
-  }
-
-  /**
-   * Get file extension for a given language (for SyntaxHighlighter compatibility)
-   */
-  private static getExtensionForLanguage(language: string): string {
-    const languageToExtension: { [key: string]: string } = {
-      javascript: 'js',
-      typescript: 'ts',
-      jsx: 'jsx',
-      tsx: 'tsx',
-      python: 'py',
-      java: 'java',
-      csharp: 'cs',
-      cpp: 'cpp',
-      c: 'c',
-      go: 'go',
-      rust: 'rs',
-      php: 'php',
-      ruby: 'rb',
-      swift: 'swift',
-      kotlin: 'kt',
-      scala: 'scala',
-      html: 'html',
-      css: 'css',
-      scss: 'scss',
-      json: 'json',
-      yaml: 'yaml',
-      markdown: 'md',
-      bash: 'sh',
-      sql: 'sql',
-      xml: 'xml',
-    };
-    return languageToExtension[language.toLowerCase()] || 'txt';
+    // Clean up any trailing newlines and return
+    return result.replace(/<br>\n/g, '<br>').trim();
   }
 
   /**

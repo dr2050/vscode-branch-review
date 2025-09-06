@@ -15,34 +15,47 @@ This codebase has **AI safeguarding systems** to prevent architectural degradati
 
 ## 🏗️ **CORE ARCHITECTURAL PRINCIPLES**
 
-### **1. Single Responsibility Principle**
+### **1. Code Reusability is PARAMOUNT**
+- **ALWAYS scan the entire codebase FIRST** before creating new functionality
+- **NEVER duplicate existing code** - reuse and extend instead
+- **MANDATORY**: Use `codebase_search` to find existing implementations
+- **Look for similar patterns** in services, templates, and UI components
+- **Extend existing classes** rather than creating new ones when possible
+- **Compose existing functions** rather than rewriting logic
+
+### **2. Single Responsibility Principle**
 - Each class does ONE thing well
 - Break large classes into focused, cohesive smaller classes
 - "Simple" means "simple to understand", not fewer lines of code
 
-### **2. Template System is MANDATORY**
+### **3. Template System is MANDATORY**
 - **ALL HTML must be in templates** (`src/ui/templates/`)
 - **NEVER write inline HTML** in rendering classes
 - Use `FileTemplates.ts`, `DiffTemplates.ts`, or `UITemplates.ts`
+- **REUSE existing templates** before creating new ones
 
-### **3. Service Factory Pattern**
+### **4. Service Factory Pattern**
 - **NEVER create services with `new`**
 - **ALWAYS use `ServiceFactory.createServices()`**
 - Add new services to the factory, don't create them manually
+- **CHECK existing services** before creating new ones
 
-### **4. Manager Pattern for Complex Components**
+### **5. Manager Pattern for Complex Components**
 - Break complex UI components into specialized managers
 - Each manager handles one specific concern (lifecycle, state, loading, etc.)
+- **REUSE existing managers** when functionality overlaps
 
 ## 🚫 **ABSOLUTE PROHIBITIONS**
 
 ### **NEVER:**
-1. **Write HTML outside of templates** - Use template system ALWAYS
-2. **Create services manually** - Use ServiceFactory ALWAYS
-3. **Create "god classes"** - Break into focused, single-responsibility classes
-4. **Skip TDD** - Write tests FIRST, then implement
-5. **Ignore directory-specific AGENTS.md** - Read them before making changes
-6. **Mix concerns** - Keep classes focused on one responsibility
+1. **Create new functionality without scanning codebase first** - ALWAYS search for existing implementations
+2. **Duplicate existing code** - Reuse and extend instead of reinventing
+3. **Write HTML outside of templates** - Use template system ALWAYS
+4. **Create services manually** - Use ServiceFactory ALWAYS
+5. **Create "god classes"** - Break into focused, single-responsibility classes
+6. **Skip TDD** - Write tests FIRST, then implement
+7. **Ignore directory-specific AGENTS.md** - Read them before making changes
+8. **Mix concerns** - Keep classes focused on one responsibility
 
 ## ✅ **REQUIRED PATTERNS**
 
@@ -82,17 +95,30 @@ class GitService {
 
 ### **Before Making ANY Changes:**
 
-1. **📖 Read Directory-Specific Guides**
+1. **🔍 SCAN CODEBASE FOR EXISTING CODE (MANDATORY)**
+   - **Use `codebase_search` to find similar functionality**
+   - **Search for existing services, templates, and components**
+   - **Look for patterns you can reuse or extend**
+   - **Check if functionality already exists in different form**
+   - **NEVER start coding without this step**
+
+2. **📖 Read Directory-Specific Guides**
    - `src/services/AGENTS.md` - Service layer rules
    - `src/ui/AGENTS.md` - UI component rules
    - `src/ui/templates/AGENTS.md` - Template system rules
 
-2. **🧪 Follow TDD (Test-Driven Development)**
+3. **♻️ Reuse and Extend Existing Code**
+   - **Extend existing classes** rather than creating new ones
+   - **Compose existing functions** rather than rewriting
+   - **Reuse existing templates** and modify if needed
+   - **Build on existing patterns** and services
+
+4. **🧪 Follow TDD (Test-Driven Development)**
    - Write failing test FIRST
    - Implement minimal code to make test pass
    - Refactor while keeping tests green
 
-3. **✅ Run Tests**
+5. **✅ Run Tests**
    - `npm test` must pass before and after changes
    - 90 behavioral tests + 27 Stimulus tests must all pass
 
@@ -249,6 +275,9 @@ npm run watch
 
 Before making any changes:
 
+- [ ] **SCAN CODEBASE** for existing similar functionality using `codebase_search`
+- [ ] **IDENTIFY REUSABLE CODE** - services, templates, components, patterns
+- [ ] **PLAN TO REUSE/EXTEND** existing code rather than creating new
 - [ ] Read relevant directory-specific `AGENTS.md` files
 - [ ] Understand the specific area you're working in
 - [ ] Follow TDD (write test first)
@@ -261,6 +290,8 @@ Before making any changes:
 
 After making changes:
 
+- [ ] **VERIFIED NO CODE DUPLICATION** - reused existing functionality where possible
+- [ ] **EXTENDED EXISTING CODE** rather than creating new when appropriate
 - [ ] All 117 tests pass (90 behavioral + 27 Stimulus)
 - [ ] Code follows patterns in this guide
 - [ ] No inline HTML outside templates
@@ -271,6 +302,8 @@ After making changes:
 ## 🎯 **SUCCESS METRICS**
 
 A successful change should:
+- ✅ **REUSE EXISTING CODE** wherever possible instead of duplicating
+- ✅ **EXTEND EXISTING FUNCTIONALITY** rather than reinventing
 - ✅ Pass all 117 tests (90 behavioral + 27 Stimulus)
 - ✅ Use templates for any HTML generation
 - ✅ Maintain clean architecture with single-responsibility classes
@@ -280,11 +313,13 @@ A successful change should:
 
 ## 🆘 **WHEN IN DOUBT**
 
-1. **Check directory-specific `AGENTS.md`** files first
-2. **Look at existing similar code** for patterns
-3. **Follow TDD** - write test first
-4. **Keep classes small and focused**
-5. **Use templates for ALL HTML**
+1. **SEARCH THE CODEBASE FIRST** - use `codebase_search` to find existing implementations
+2. **Check directory-specific `AGENTS.md`** files first
+3. **Look at existing similar code** for patterns to reuse
+4. **Ask: "Can I extend existing code instead of creating new?"**
+5. **Follow TDD** - write test first
+6. **Keep classes small and focused**
+7. **Use templates for ALL HTML**
 
 ## 📖 **KEY FILES TO UNDERSTAND**
 

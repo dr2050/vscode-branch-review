@@ -1,0 +1,235 @@
+/* File tree sidebar styles */
+/*
+ * 🤖 AI INSTRUCTIONS: Add to this file:
+ * - File tree sidebar container and positioning
+ * - Small toggle button and sidebar panel
+ * - File tree items and navigation
+ * - Sidebar behavior with overlay and animations
+ * - File tree stats and icons
+ *
+ * ❌ DO NOT add: General buttons (use _buttons.css), diff content (use _diff.css)
+ */
+
+/* File tree sidebar container */
+.br-file-tree-sidebar {
+  position: relative;
+}
+
+/* Toggle button - positioned in header next to refresh button */
+.br-file-tree-toggle-btn {
+  margin-right: 8px;
+  /* Ensure consistent height and padding with other header buttons */
+  min-height: 32px;
+  height: 32px;
+  padding: 6px 12px; /* Slightly less horizontal padding to accommodate icon + badge */
+}
+
+/* File count badge inside the button */
+.br-file-count {
+  background-color: var(--color-accent-primary);
+  color: white;
+  border-radius: 12px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 20px;
+  text-align: center;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.br-file-tree-toggle-btn:active {
+  transform: translateY(1px);
+}
+
+/* Toggle button icon */
+.br-file-tree-toggle-icon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* Sidebar overlay - covers entire screen when sidebar is open */
+.br-file-tree-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.3);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.br-file-tree-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sidebar panel */
+.br-file-tree-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  min-width: 320px;
+  max-width: 80vw; /* Don't take up more than 80% of viewport width */
+  width: auto;
+  background-color: var(--color-bg-primary);
+  border-right: 1px solid var(--color-border-primary);
+  z-index: 201;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+}
+
+.br-file-tree-panel.visible {
+  transform: translateX(0);
+}
+
+/* Sidebar header */
+.br-file-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border-primary);
+  background-color: var(--color-bg-secondary);
+}
+
+.br-file-tree-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.br-file-tree-close-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.br-file-tree-close-btn:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
+}
+
+/* File tree content container */
+.br-file-tree-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+  background-color: var(--color-bg-primary);
+}
+
+/* Individual file tree items */
+.br-file-tree-item {
+  border-bottom: 1px solid var(--color-border-secondary);
+  transition: background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.br-file-tree-item:hover {
+  background-color: var(--color-bg-secondary);
+}
+
+.br-file-tree-item:last-child {
+  border-bottom: none;
+}
+
+/* File tree item content layout */
+.br-file-tree-item-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 24px;
+  width: max-content; /* Allow content to determine width */
+  min-width: 100%; /* Ensure it takes at least full container width */
+}
+
+/* File icon */
+.br-file-tree-file-icon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* File name */
+.br-file-tree-file-name {
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  flex-shrink: 0; /* Don't allow text to shrink */
+}
+
+/* File stats (added/removed lines) */
+.br-file-tree-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.br-file-tree-stats .br-added {
+  color: var(--color-success);
+}
+
+.br-file-tree-stats .br-removed {
+  color: var(--color-danger);
+}
+
+/* File header highlight effect when navigating to a file */
+.br-file-header-highlighted {
+  background-color: #fff8c5 !important;
+  border-color: #f6e8a6 !important;
+  transition: all 0.3s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .br-file-tree {
+    margin: 0 -16px; /* Adjust for smaller padding on mobile */
+  }
+
+  .br-file-tree-toggle,
+  .br-file-tree-item-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .br-file-tree-file-name {
+    font-size: 12px;
+  }
+}
+
+/* Scrollbar styling for file tree content */
+.br-file-tree-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.br-file-tree-content::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+
+.br-file-tree-content::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: var(--radius-sm);
+}
+
+.br-file-tree-content::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}

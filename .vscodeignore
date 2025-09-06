@@ -1,13 +1,17 @@
-# Source files (compiled versions are in out/)
+# Source files (bundled versions are in out/)
 src/**
 tsconfig.json
 
-# AI guidance files (development only)
-AGENTS.md
-**/AGENTS.md
-ARCHITECTURE.md
-DEVELOPMENT_GUIDE.md
-TEST_SUMMARY.md
+# Build tools (development only)
+build.js
+
+# Development and build tools
+.vscode/**
+eslint.config.js
+babel.config.js
+scripts/**
+.prettierrc
+package-lock.json
 
 # Test files and directories
 tests/**
@@ -16,63 +20,36 @@ tests/**
 **/*.spec.ts
 **/*.spec.js
 
-# Development configuration
-.vscode/**
-eslint.config.js
-babel.config.js
-scripts/**
-.prettierrc
-package-lock.json
+# AI guidance files (development only)
+AGENTS.md
+**/AGENTS.md
+ARCHITECTURE.md
+DEVELOPMENT_GUIDE.md
+TEST_SUMMARY.md
+SCRATCHPAD.md
 
-# Build artifacts
+# Build artifacts and temporary files
 **/*.map
 *.vsix
+**/*.log
+.DS_Store
+**/.DS_Store
 
 # Git and CI
 .git/**
 .gitignore
 .github/**
 
-# Documentation not needed in package
+# Documentation assets not needed in package
 img/example.gif
 
-# Node modules - exclude all except production dependencies
+# Node modules - Bun bundles everything we need into out/extension.js
 node_modules/**
-# Include production dependencies for simple-git
-!node_modules/simple-git/**
-!node_modules/@kwsites/**
-!node_modules/debug/**
-!node_modules/ms/**
-# Include prismjs for server-side syntax highlighting
-!node_modules/prismjs/**
-# Include vscode-diff for diff algorithm (critical for performance fixes)
-!node_modules/vscode-diff/**
 
-# Exclude unnecessary files from included node_modules
-node_modules/**/test/**
-node_modules/**/tests/**
-node_modules/**/*.test.js
-node_modules/**/*.spec.js
-node_modules/**/*.map
-node_modules/**/README.md
-node_modules/**/readme.md
-node_modules/**/CHANGELOG.md
-node_modules/**/changelog.md
-node_modules/**/LICENSE
-node_modules/**/license.md
-node_modules/**/.npmignore
-node_modules/**/.gitignore
-
-# Logs and temp files
-**/*.log
-.DS_Store
-**/.DS_Store
-
-# Keep essential files (these are NOT excluded)
-# - package.json (manifest)
-# - README.md (user documentation)
+# Keep essential files (these are NOT excluded):
+# - package.json (extension manifest)
+# - README.md (user documentation)  
 # - CHANGELOG.md (user documentation)
 # - LICENSE.md (legal requirement)
-# - out/** (compiled extension code)
+# - out/** (bundled extension code)
 # - img/ico.png (extension icon)
-# - Required node_modules dependencies (listed above)

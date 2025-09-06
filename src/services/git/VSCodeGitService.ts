@@ -14,7 +14,7 @@ export class VSCodeGitService {
    * Get line markers for uncommitted changes in a file
    * Uses VSCode's actual Myers diff algorithm
    */
-  async getLineMarkers(filePath: string, workspaceRoot?: string): Promise<LineMarker[]> {
+  async getLineMarkers(filePath: string, workspaceRoot: string): Promise<LineMarker[]> {
     return this.gutterCalculator.getLineMarkers(filePath, workspaceRoot);
   }
 }

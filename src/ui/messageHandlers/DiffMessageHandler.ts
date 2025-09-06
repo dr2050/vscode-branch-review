@@ -48,6 +48,14 @@ export class DiffMessageHandler {
 
     const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
 
+    // Check for same branch comparison to prevent infinite loading
+    if (baseBranch === currentBranch) {
+      this.reviewPanel.showError(
+        `Cannot compare ${currentBranch} with itself. Please select a different base branch or switch to a feature branch.`
+      );
+      return;
+    }
+
     const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
     this.updateCurrentDiff(diff);
     await this.loadReviewContent(currentBranch, baseBranch, diff);

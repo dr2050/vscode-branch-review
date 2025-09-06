@@ -8,6 +8,10 @@ import {
   changedRowTemplate,
   lineMarkerTemplate,
   emptyDiffTemplate,
+  dirtyIndicatorTemplate,
+  branchItemTemplate,
+  fileTreeTemplate,
+  fileTreeToggleButtonTemplate,
 } from '../templates';
 
 /**
@@ -35,7 +39,7 @@ export class DiffContentGenerator {
     uncommittedFilesCount?: number
   ): string {
     if (hasUncommittedChanges && uncommittedFilesCount && uncommittedFilesCount > 0) {
-      return `<span class="br-dirty-indicator" title="${uncommittedFilesCount} uncommitted file${uncommittedFilesCount === 1 ? '' : 's'} • Line markers show which changes are uncommitted">*${uncommittedFilesCount}</span>`;
+      return dirtyIndicatorTemplate(uncommittedFilesCount);
     } else {
       return '';
     }
@@ -56,13 +60,13 @@ export class DiffContentGenerator {
    * Generate branch options HTML for dropdown
    */
   generateBranchOptions(allBranches: string[], baseBranch: string): string {
-    if (!allBranches.length) return `<div class="branch-item selected">${baseBranch}</div>`;
+    if (!allBranches.length) return branchItemTemplate(baseBranch, true);
 
     return allBranches
-      .map(
-        branch =>
-          `<div class="branch-item ${branch === baseBranch ? 'selected' : ''}" data-action="click->app#chooseBranch" data-app-branch-value="${branch}">${branch}</div>`
-      )
+      .map(branch => {
+        const isSelected = branch === baseBranch;
+        return branchItemTemplate(branch, isSelected, true);
+      })
       .join('');
   }
 
@@ -82,13 +86,43 @@ export class DiffContentGenerator {
     }
 
     try {
-      // Line markers are now handled by VSCodeLineMarkerProcessor in GitDiffExecutor
-      return diff.map((file: FileDiff) => this.renderFileDiff(file)).join('');
+      // Generate file tree data
+      const fileTreeData = diff.map(file => ({
+        filePath: file.filePath,
+        addedLines: file.hunks.reduce(
+          (sum, hunk) => sum + hunk.lines.filter(line => line.type === 'added').length,
+          0
+        ),
+        removedLines: file.hunks.reduce(
+          (sum, hunk) => sum + hunk.lines.filter(line => line.type === 'removed').length,
+          0
+        ),
+      }));
+
+      // Generate file tree sidebar HTML
+      const fileTreeHtml = fileTreeTemplate({ files: fileTreeData });
+
+      // Generate diff content
+      const diffContent = diff.map((file: FileDiff) => this.renderFileDiff(file)).join('');
+
+      // Combine file tree and diff content
+      return fileTreeHtml + diffContent;
     } catch (error) {
       // Fallback to basic rendering if there's an issue
       console.warn('Line marker processing failed, falling back to basic rendering:', error);
       return diff.map(file => this.renderFileDiff(file)).join('');
     }
+  }
+
+  /**
+   * Generate file tree toggle button for header
+   */
+  generateFileTreeButton(diff: FileDiff[]): string {
+    if (!diff.length) {
+      return ''; // No button if no files
+    }
+
+    return fileTreeToggleButtonTemplate(diff.length);
   }
 
   /**

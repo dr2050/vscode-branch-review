@@ -75,7 +75,7 @@ FileDiff[] → VSCodeLineMarkerProcessor → FileDiff[] (with lineMarker)
 The `WebviewRenderer` orchestrates HTML generation by coordinating specialized rendering components:
 
 - **DiffContentGenerator**: Creates diff-specific HTML content from FileDiff data
-- **HtmlTemplateProcessor**: Handles template loading and placeholder replacement  
+- **HtmlTemplateProcessor**: Handles template loading and placeholder replacement
 - **WebviewUriManager**: Manages webview-safe URI generation for assets
 
 The rendering process converts diff lines to HTML:
@@ -162,20 +162,38 @@ The core algorithm uses diff hunk headers (`@@ -oldStart,oldLines +newStart,newL
 - **Solution**: Added workspace root parameter threading through the pipeline
 - **Result**: Comprehensive behavioral tests that catch regressions
 
+### 5. Modern MCP Architecture (v0.8.0)
+- **Before**: HTTP-based MCP server with manual configuration
+- **After**: Cursor Extension API with automatic registration and stdio transport
+- **Benefits**: Zero configuration, per-workspace isolation, no port conflicts
+
+### 6. File Tree Navigation (v0.8.0)
+- **Addition**: Collapsible sidebar with file tree navigation
+- **Implementation**: Template-based rendering with Stimulus controller
+- **Benefits**: Quick navigation, file statistics, improved UX for large diffs
+
+### 7. Enhanced Search Capabilities (v0.8.0)
+- **Before**: Code content search only
+- **After**: Combined code content and file path search
+- **Benefits**: Find files by name, comprehensive search coverage
+
 ## Testing Philosophy
 
-Following the user's testing principles:
+Following the user's testing principles with comprehensive coverage:
 - **Behavior-focused**: Test what users see, not implementation details
 - **Refactor-resistant**: Tests survive code changes
 - **Minimal mocking**: Use real implementations where possible
 - **Simple assertions**: Prefer `expect(html).toContain()` over complex expectations
+- **Comprehensive coverage**: 217 tests covering all features including MCP integration
 
-### Line Marker Integration Testing
-A comprehensive test suite (`lineMarkerIntegration.test.ts`) ensures line marker functionality:
-- **Regression detection**: Catches when line marker processor is accidentally disabled
-- **Real environment testing**: Tests work with actual git repositories and file systems
-- **Behavioral validation**: Verifies actual line markers are applied to uncommitted changes
-- **Edge case coverage**: Tests additions, modifications, deletions, and no-change scenarios
+### Comprehensive Test Suite Coverage
+The test suite includes multiple specialized test categories:
+- **Line Marker Integration Testing** (`lineMarkerIntegration.test.ts`): Ensures visual markers work correctly
+- **MCP Integration Testing** (`mcpIntegration.test.ts`, `mcpCommentManagement.test.ts`): Full MCP server and AI features
+- **Comment System Testing** (`commentValidation.test.ts`): Comment lifecycle and validation
+- **Git Integration Testing** (`untrackedFileDetector.test.ts`): Git operations and file detection
+- **UI Component Testing** (Stimulus tests): Frontend JavaScript behavior
+- **Behavioral Integration Testing**: End-to-end user workflows with 90 behavioral tests
 
 ## Future Maintenance
 
@@ -196,7 +214,7 @@ The directory structure has been further simplified for better clarity and navig
 src/services/
 ├── git/                          # All git operations (flattened from nested structure)
 │   ├── GitBranchManager.ts       # Branch operations only
-│   ├── GitStatusChecker.ts       # Status checks only  
+│   ├── GitStatusChecker.ts       # Status checks only
 │   ├── VSCodeGitService.ts       # Line marker service
 │   ├── VSCodeGutterCalculator.ts # VSCode diff integration
 │   └── index.ts                  # Barrel export
@@ -223,7 +241,7 @@ src/ui/
 ├── SyntaxHighlighter.ts          # Code syntax highlighting
 ├── managers/                     # Specialized component managers
 │   ├── PanelLifecycleManager.ts  # Panel lifecycle only
-│   ├── ReviewStateManager.ts     # State management only
+│   ├── ReviewStateManager.ts     # State management with base branch persistence
 │   ├── ReviewLoadingManager.ts   # Loading coordination only
 │   └── index.ts                  # Barrel export
 ├── messageHandlers/              # Focused message handlers
@@ -233,14 +251,14 @@ src/ui/
 │   ├── ReviewMessageHandler.ts   # Review operations only
 │   └── index.ts                  # Barrel export
 ├── rendering/                    # Specialized rendering components
-│   ├── DiffContentGenerator.ts   # Diff content generation (renamed for clarity)
+│   ├── DiffContentGenerator.ts   # Diff content generation with file tree support
 │   ├── HtmlTemplateProcessor.ts  # HTML template processing (renamed for clarity)
 │   ├── WebviewUriManager.ts      # Webview URI management (renamed for clarity)
 │   └── index.ts                  # Barrel export
 └── templates/                    # HTML templates (mandatory system)
     ├── FileTemplates.ts          # File-level HTML structures
     ├── DiffTemplates.ts          # Diff-specific HTML elements
-    ├── UITemplates.ts            # UI component templates
+    ├── UITemplates.ts            # UI component templates with file tree support
     └── index.ts                  # Barrel export
 ```
 

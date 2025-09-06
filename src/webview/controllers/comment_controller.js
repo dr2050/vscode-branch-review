@@ -149,7 +149,7 @@ export default class CommentController extends BaseController {
   }
 
   displayExistingComment(comment) {
-    const { id, filePath, startLine, endLine, text, renderedHtml, preRenderedHtml } = comment;
+    const { id, filePath, startLine, endLine, text, renderedHtml, preRenderedHtml, actor } = comment;
 
     // Find the row to insert the comment after (use the last line of the comment range)
     const insertAfterRow = document.querySelector(`[data-line-id="${filePath}:new:${endLine}"]`);
@@ -181,7 +181,7 @@ export default class CommentController extends BaseController {
           <div class="br-comment-container" data-comment-target="commentContainer">
             <div class="br-comment-header">
               <div class="br-comment-meta">
-                Lines ${startLine}${startLine !== endLine ? `-${endLine}` : ''}
+                ${actor === 'ai' ? '🤖 AI' : 'You'} commented on ${startLine === endLine ? `line ${startLine}` : `lines ${startLine}-${endLine}`}:
               </div>
               <div class="br-comment-actions">
                 <button class="br-comment-action-btn" data-controller="comment" data-comment-comment-id-value="${this.escapeHtml(id)}" data-comment-file-path-value="${this.escapeHtml(filePath)}" data-comment-start-line-value="${startLine}" data-comment-end-line-value="${endLine}" data-comment-text-value="${this.escapeHtml(text)}" data-action="click->comment#editInline" title="Edit comment">
@@ -323,7 +323,7 @@ export default class CommentController extends BaseController {
   update() {
     const newText = this.textareaTarget.value.trim();
     if (!newText) {
-      alert('Please enter a comment');
+      this.showFeedback('Please enter a comment', 'error');
       return;
     }
 
@@ -426,7 +426,7 @@ export default class CommentController extends BaseController {
     const newText = textarea.value.trim();
 
     if (!newText) {
-      alert('Please enter a comment');
+      this.showFeedback('Please enter a comment', 'error');
       return;
     }
 

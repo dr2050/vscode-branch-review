@@ -1,7 +1,9 @@
 import { FileDiff } from '../index';
-import { GitStatusChecker, GitBranchManager } from '../git';
-import { VSCodeLineMarkerProcessor } from './VSCodeLineMarkerProcessor';
+import { GitStatusChecker } from '../git/GitStatusChecker';
+import { GitBranchManager } from '../git/GitBranchManager';
+import { UnTrackedFileDetector } from '../git/UnTrackedFileDetector';
 import { DiffProcessor } from './DiffProcessor';
+import { VSCodeLineMarkerProcessor } from './VSCodeLineMarkerProcessor';
 
 /**
  * Executes git diff commands and coordinates diff generation
@@ -13,7 +15,8 @@ export class GitDiffExecutor {
 
   constructor(
     private gitStatusChecker: GitStatusChecker,
-    private gitBranchManager: GitBranchManager
+    private gitBranchManager: GitBranchManager,
+    private unTrackedFileDetector?: UnTrackedFileDetector
   ) {}
 
   async generateDiffFromBranch(workspaceRoot: string, baseBranch: string): Promise<FileDiff[]> {
@@ -30,11 +33,16 @@ export class GitDiffExecutor {
         baseBranch
       );
 
-      // Get list of changed files
+      // Get list of changed files (tracked files only)
       const diffSummary = await git.diffSummary([commonAncestor]);
 
-      // Process files in parallel for better performance
-      const fileProcessingPromises = diffSummary.files.map(async file => {
+      // Get untracked files if detector is available
+      const untrackedFiles = this.unTrackedFileDetector
+        ? await this.unTrackedFileDetector.getUntrackedFiles(workspaceRoot)
+        : [];
+
+      // Process tracked files in parallel for better performance
+      const trackedFileProcessingPromises = diffSummary.files.map(async file => {
         const filePath = file.file;
 
         try {
@@ -78,7 +86,42 @@ export class GitDiffExecutor {
         }
       });
 
-      const fileDiffs = await Promise.all(fileProcessingPromises);
+      // Process untracked files in parallel
+      const untrackedFileProcessingPromises = untrackedFiles.map(async filePath => {
+        try {
+          // For untracked files: oldContent is empty, newContent is file content
+          const newContent = await this.getWorkingDirectoryContent(workspaceRoot, filePath);
+          const hunks = this.diffProcessor.processFileDiff('', newContent);
+
+          return {
+            filePath,
+            status: 'added' as const,
+            oldContent: '',
+            newContent,
+            hunks,
+          };
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.warn(`Failed to process untracked file ${filePath}:`, errorMessage);
+          // Return a minimal diff entry for failed files so the process continues
+          return {
+            filePath,
+            status: 'added' as const,
+            oldContent: '',
+            newContent: '',
+            hunks: [],
+          };
+        }
+      });
+
+      // Wait for both tracked and untracked file processing to complete
+      const [trackedFileDiffs, untrackedFileDiffs] = await Promise.all([
+        Promise.all(trackedFileProcessingPromises),
+        Promise.all(untrackedFileProcessingPromises),
+      ]);
+
+      // Combine tracked and untracked file diffs
+      const fileDiffs = [...trackedFileDiffs, ...untrackedFileDiffs];
 
       // Apply VSCode-compatible line markers using the actual VSCode diff algorithm
       const fileDiffsWithMarkers = await this.vscodeLineMarkerProcessor.applyLineMarkers(

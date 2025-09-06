@@ -1,10 +1,14 @@
 // Services barrel export
+export * from './abstractions';
 export * from './comments';
+export * from './communication';
 export * from './constants';
 export * from './git';
 export * from './diff';
 export * from './markdown';
 export * from './factories';
+export * from './ai';
+export * from './ui';
 
 // Core interfaces (moved from gitService.ts)
 export interface FileDiff {

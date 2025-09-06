@@ -4,7 +4,7 @@
   "displayName": "Branch Review",
   "description": "GitHub-style diff view for reviewing all branch changes (committed + uncommitted) with smart common ancestor comparison.",
   "icon": "img/ico.png",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "homepage": "https://github.com/tejanium/vscode-branch-review/blob/master/README.md",
   "bugs": {
     "url": "https://github.com/tejanium/vscode-branch-review/issues"
@@ -21,6 +21,7 @@
     "Other"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onCommand:branchReview.startReview"
   ],
   "main": "./out/extension.js",
@@ -60,16 +61,24 @@
           "default": "---\n\nPlease address these review comments and make the necessary changes. Once you've made the fixes, please commit the changes with an appropriate commit message. Let me know when you're done and I can review the updates.",
           "markdownDescription": "Text that appears at the end of your review prompt. Supports markdown formatting.",
           "order": 2
+        },
+        "branchReview.mcp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Enable MCP (Model Context Protocol) server functionality for AI integration with Cursor. When disabled, all MCP-related features and commands are unavailable.",
+          "order": 3
         }
       }
     }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "npm run build:webview && tsc -p ./",
+    "compile": "npm run generate:prism && npm run build:webview && ~/.bun/bin/bun run build.js --production",
+    "generate:prism": "node scripts/generate-prism-imports.js",
+    "generate:prism:verbose": "node scripts/generate-prism-imports.js --verbose",
     "build:webview": "mkdir -p out/webview/controllers out/webview/utils && cp src/webview/webview.html out/webview/ && cp src/webview/app.js out/webview/ && cp src/webview/events.js out/webview/ && cp src/webview/controllers/*.js out/webview/controllers/ && cp src/webview/utils/*.js out/webview/utils/ && npm run build:css && cp node_modules/@hotwired/stimulus/dist/stimulus.js out/webview/stimulus.min.js",
-    "build:css": "cat src/webview/styles/_base.css src/webview/styles/_header.css src/webview/styles/_buttons.css src/webview/styles/_diff.css src/webview/styles/_comments.css src/webview/styles/_search.css src/webview/styles/_prism.css src/webview/styles/_utilities.css > out/webview/webview.css",
-    "watch": "npm run build:webview && tsc -watch -p ./",
+    "build:css": "cat src/webview/styles/_base.css src/webview/styles/_header.css src/webview/styles/_buttons.css src/webview/styles/_diff.css src/webview/styles/_comments.css src/webview/styles/_search.css src/webview/styles/_file_tree.css src/webview/styles/_prism.css src/webview/styles/_utilities.css > out/webview/webview.css",
+    "watch": "npm run build:webview && ~/.bun/bin/bun run build.js --watch",
     "dev": "npm run compile && npm run watch",
     "test": "cd tests && jest --config=config/jest.config.js && jest --config=config/jest.stimulus.config.js",
     "test:watch": "cd tests && jest --config=config/jest.config.js --watch",
@@ -108,6 +117,10 @@
     "typescript": "^4.9.4"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@types/markdown-it": "^14.1.2",
+    "markdown-it": "^14.1.0",
+    "markdown-it-prism": "^3.0.0",
     "prismjs": "^1.29.0",
     "simple-git": "^3.19.1",
     "vscode-diff": "^2.1.1"

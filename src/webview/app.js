@@ -9,6 +9,7 @@ import SelectionController from './controllers/selection_controller.js';
 import SearchController from './controllers/search_controller.js';
 
 import StickyController from './controllers/sticky_controller.js';
+import FileTreeController from './controllers/file_tree_controller.js';
 
 // Initialize Stimulus application
 const application = Application.start();
@@ -19,6 +20,7 @@ application.register('branch', BranchController);
 application.register('comment', CommentController);
 application.register('comment-navigation', CommentNavigationController);
 application.register('file', FileController);
+application.register('file-tree', FileTreeController);
 application.register('selection', SelectionController);
 application.register('search', SearchController);
 

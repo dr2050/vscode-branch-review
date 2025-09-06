@@ -105,7 +105,7 @@ export class MessageHandler {
           break;
 
         default:
-          console.warn('Unknown webview command:', message.command);
+        // Ignore unknown commands
       }
     } catch (error) {
       ErrorHandler.handleError(

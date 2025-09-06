@@ -3,3 +3,4 @@ export { GitDiffExecutor } from './GitDiffExecutor';
 export { VSCodeLineMarkerProcessor } from './VSCodeLineMarkerProcessor';
 export { DiffProcessor } from './DiffProcessor';
 export { DiffHunkConverter } from './DiffHunkConverter';
+export { DiffStatsCalculator } from './DiffStatsCalculator';

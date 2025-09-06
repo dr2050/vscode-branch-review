@@ -1,7 +1,8 @@
-import * as vscode from 'vscode';
 import { STORAGE_KEYS } from '../constants';
 import { FileDiff } from '../index';
 import { CommentValidator } from './CommentValidator';
+import { MarkdownRenderer } from '../markdown/MarkdownRenderer';
+import { StorageProvider } from '../abstractions';
 
 export interface Comment {
   id: string;
@@ -32,11 +33,11 @@ export interface Comment {
 
 export class CommentStorage {
   private static readonly STORAGE_KEY = STORAGE_KEYS.COMMENTS;
-  private context: vscode.ExtensionContext;
+  private storage: StorageProvider;
   private validator: CommentValidator;
 
-  constructor(context: vscode.ExtensionContext) {
-    this.context = context;
+  constructor(storage: StorageProvider) {
+    this.storage = storage;
     this.validator = new CommentValidator();
   }
 
@@ -170,14 +171,12 @@ export class CommentStorage {
     this.saveComments(comments);
   }
 
-  updateComment(id: string, newText: string, renderedHtml?: string): void {
+  updateComment(id: string, newText: string): void {
     const comments = this.getAllComments();
     const comment = comments.find(c => c.id === id);
     if (comment) {
       comment.text = newText;
-      if (renderedHtml !== undefined) {
-        comment.renderedHtml = renderedHtml;
-      }
+      comment.renderedHtml = MarkdownRenderer.renderMarkdown(newText);
       comment.timestamp = new Date().toISOString();
       this.saveComments(comments);
     }
@@ -190,7 +189,7 @@ export class CommentStorage {
   }
 
   getAllComments(): Comment[] {
-    const stored = this.context.globalState.get<Comment[]>(CommentStorage.STORAGE_KEY);
+    const stored = this.storage.get<Comment[]>(CommentStorage.STORAGE_KEY);
     // Filter out any null/undefined comments and comments without required fields
     // Also filter out any comments without the required anchor structure
     return (stored || [])
@@ -215,6 +214,6 @@ export class CommentStorage {
   }
 
   private saveComments(comments: Comment[]): void {
-    this.context.globalState.update(CommentStorage.STORAGE_KEY, comments);
+    this.storage.update(CommentStorage.STORAGE_KEY, comments);
   }
 }

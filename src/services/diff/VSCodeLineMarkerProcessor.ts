@@ -11,7 +11,7 @@ export class VSCodeLineMarkerProcessor {
   /**
    * Apply VSCode-compatible line markers to file diffs
    */
-  async applyLineMarkers(fileDiffs: FileDiff[], workspaceRoot?: string): Promise<FileDiff[]> {
+  async applyLineMarkers(fileDiffs: FileDiff[], workspaceRoot: string): Promise<FileDiff[]> {
     const processedFileDiffs = await Promise.all(
       fileDiffs.map(async fileDiff => {
         await this.applyLineMarkersToFile(fileDiff, workspaceRoot);
@@ -24,7 +24,7 @@ export class VSCodeLineMarkerProcessor {
   /**
    * Apply line markers to a single file diff
    */
-  private async applyLineMarkersToFile(fileDiff: FileDiff, workspaceRoot?: string): Promise<void> {
+  private async applyLineMarkersToFile(fileDiff: FileDiff, workspaceRoot: string): Promise<void> {
     try {
       const lineMarkers = await this.gitService.getLineMarkers(fileDiff.filePath, workspaceRoot);
       if (lineMarkers.length === 0) return;
@@ -46,7 +46,7 @@ export class VSCodeLineMarkerProcessor {
         }
       }
     } catch (error) {
-      console.error(`Error applying line markers for ${fileDiff.filePath}:`, error);
+      // Silently continue if line markers fail - they are optional
     }
   }
 

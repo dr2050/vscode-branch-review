@@ -1,4 +1,4 @@
-import { CommentStorage, Comment } from '../src/services';
+import { CommentStorage, Comment, ServiceFactory } from '../src/services';
 import { FileDiff } from '../src/services';
 import * as vscode from 'vscode';
 
@@ -33,7 +33,8 @@ describe('Comment Validation and Repositioning', () => {
   let commentStorage: CommentStorage;
 
   beforeEach(() => {
-    commentStorage = new CommentStorage(mockContext);
+    const services = ServiceFactory.createServices(mockContext);
+    commentStorage = services.commentStorage;
     // Clear storage before each test
     mockMemento.clear();
   });
@@ -96,6 +97,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Test comment',
         codeSnippet: 'line2\nline3',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -131,6 +133,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Test comment',
         codeSnippet: 'original line2',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -167,6 +170,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Test comment',
         codeSnippet: 'target line1\ntarget line2',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -205,6 +209,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Test comment',
         codeSnippet: 'target line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -242,6 +247,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Test comment',
         codeSnippet: 'target line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -282,6 +288,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Multi-line comment',
         codeSnippet: 'line2\nline3\nline4',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -318,6 +325,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Multi-line comment',
         codeSnippet: 'target1\ntarget2\ntarget3',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -358,6 +366,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Comment without anchor',
         codeSnippet: 'some line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         // No anchor property - this should be filtered out
         status: 'current',
       };
@@ -371,6 +380,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Valid comment',
         codeSnippet: 'line1',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -389,7 +399,8 @@ describe('Comment Validation and Repositioning', () => {
         },
       } as any;
 
-      const testCommentStorage = new CommentStorage(mockContext);
+      const services = ServiceFactory.createServices(mockContext);
+      const testCommentStorage = services.commentStorage;
 
       // getAllComments should filter out the comment without anchor
       const allComments = testCommentStorage.getAllComments();
@@ -408,6 +419,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Out of bounds comment',
         codeSnippet: 'line10\nline11\nline12',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -441,6 +453,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Whitespace test',
         codeSnippet: '  function test() {  ',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -474,6 +487,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Comment on deleted file',
         codeSnippet: 'deleted line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -510,6 +524,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Valid comment',
         codeSnippet: 'line2',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -528,6 +543,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Invalid comment',
         codeSnippet: 'deleted line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -566,6 +582,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Outdated comment',
         codeSnippet: 'old line',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -606,6 +623,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Function comment',
         codeSnippet: 'function test() {\n  return true;\n}',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -645,6 +663,7 @@ describe('Comment Validation and Repositioning', () => {
         text: 'Second function comment',
         codeSnippet: 'function helper() {}',
         timestamp: new Date().toISOString(),
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -689,6 +708,7 @@ describe('Comment Validation and Repositioning', () => {
           text: `Comment ${i}`,
           codeSnippet: `line ${i}`,
           timestamp: new Date().toISOString(),
+          actor: 'user' as const,
           anchor: {
             baseBranch: 'main',
             currentBranch: 'feature',

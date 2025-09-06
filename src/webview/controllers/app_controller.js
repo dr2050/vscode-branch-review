@@ -39,6 +39,7 @@ export default class AppController extends BaseController {
       case 'updateDiffStats':
         this.updateDiffStats(message.data);
         break;
+
     }
   };
 
@@ -192,4 +193,5 @@ export default class AppController extends BaseController {
       diffStatsElement.innerHTML = statsHtml;
     }
   }
+
 }

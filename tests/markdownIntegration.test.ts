@@ -1,4 +1,4 @@
-import { CommentStorage, Comment, MarkdownRenderer } from '../src/services';
+import { CommentStorage, Comment, MarkdownRenderer, ServiceFactory } from '../src/services';
 import { CommentMessageHandler } from '../src/ui/messageHandlers/CommentMessageHandler';
 import * as vscode from 'vscode';
 
@@ -53,7 +53,8 @@ describe('Markdown Integration Tests', () => {
 
   beforeEach(() => {
     mockMemento.clear();
-    commentStorage = new CommentStorage(mockContext);
+    const services = ServiceFactory.createServices(mockContext);
+    commentStorage = services.commentStorage;
 
     commentHandler = new CommentMessageHandler(
       commentStorage,
@@ -113,8 +114,8 @@ The reduce method should handle empty arrays.`;
 
       const comment = comments[0];
       expect(comment.renderedHtml).toBeDefined();
-      expect(comment.renderedHtml).toContain('<pre class="br-code-block">');
-      expect(comment.renderedHtml).toContain('<code class="br-code language-javascript">');
+      expect(comment.renderedHtml).toContain('<pre class="language-javascript">');
+      expect(comment.renderedHtml).toContain('<code class="language-javascript">');
       expect(comment.renderedHtml).toContain('class="token function"'); // PrismJS syntax highlighting
       expect(comment.renderedHtml).toContain('class="token keyword"'); // function keyword
     });
@@ -241,7 +242,7 @@ interface User {
         text: 'Old comment without rendered HTML',
         codeSnippet: 'line1',
         timestamp: new Date().toISOString(),
-        actor: 'user',
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -271,7 +272,7 @@ interface User {
         text: 'Old comment',
         codeSnippet: 'line1',
         timestamp: new Date().toISOString(),
-        actor: 'user',
+        actor: 'user' as const,
         anchor: {
           baseBranch: 'main',
           currentBranch: 'feature',
@@ -367,7 +368,7 @@ And some \`inline code\` here.`;
 
       expect(result).toContain('<strong>bold</strong>');
       expect(result).toContain('<em>italic</em>');
-      expect(result).toContain('<pre class="br-code-block">');
+      expect(result).toContain('<pre class="language-javascript">');
       expect(result).toContain('language-javascript');
       expect(result).toContain('class="token');
       expect(result).toContain('<code class="br-inline-code">inline code</code>');

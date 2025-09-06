@@ -42,6 +42,7 @@ export class HtmlTemplateProcessor {
       diffContent: string;
       changesDescription: string;
       uris: Record<string, string>;
+      fileTreeButton: string;
     }
   ): string {
     let html = htmlTemplate
@@ -53,6 +54,7 @@ export class HtmlTemplateProcessor {
       .replace(/\{\{diffStats\}\}/g, replacements.diffStats)
       .replace(/\{\{diffContent\}\}/g, String(replacements.diffContent))
       .replace(/\{\{changesDescription\}\}/g, replacements.changesDescription)
+      .replace(/\{\{fileTreeButton\}\}/g, replacements.fileTreeButton)
       .replace(/\{\{nonce\}\}/g, nonce)
       .replace(/\{\{cssPlaceholder\}\}/g, `<style>${cssContent}</style>`);
 

@@ -1,6 +1,7 @@
 import { FileDiff, DiffHunk } from '../index';
 import { AdvancedLinesDiffComputer } from 'vscode-diff';
 import { DiffHunkConverter } from './DiffHunkConverter';
+import { DiffStatsCalculator } from './DiffStatsCalculator';
 
 // Constants for diff processing
 const DIFF_CONSTANTS = {
@@ -31,6 +32,33 @@ export class DiffProcessor {
     }
 
     return this.hunkConverter.convertDiffChangesToHunks(diff.changes, oldLines, newLines);
+  }
+
+  /**
+   * Calculate diff statistics using VSCode diff changes
+   * Reuses the same logic as VSCodeGutterCalculator
+   */
+  calculateDiffStats(
+    oldContent: string,
+    newContent: string
+  ): {
+    addedLines: number;
+    removedLines: number;
+    modifiedLines: number;
+  } {
+    // Handle edge cases
+    if (!oldContent && !newContent) {
+      return { addedLines: 0, removedLines: 0, modifiedLines: 0 };
+    }
+
+    const { oldLines, newLines } = this.prepareContentLines(oldContent, newContent);
+    const diff = this.computeVSCodeDiff(oldLines, newLines);
+
+    if (!diff || !diff.changes || diff.changes.length === 0) {
+      return { addedLines: 0, removedLines: 0, modifiedLines: 0 };
+    }
+
+    return DiffStatsCalculator.calculateStats(diff.changes);
   }
 
   /**

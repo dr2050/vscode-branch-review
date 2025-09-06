@@ -19,7 +19,7 @@ export class CommentMessageHandler {
    * Pre-render comment HTML using the template system
    */
   private renderCommentHtml(comment: any): string {
-    return commentTemplate({
+    const result = commentTemplate({
       id: comment.id,
       filePath: comment.filePath,
       startLine: comment.startLine,
@@ -29,6 +29,8 @@ export class CommentMessageHandler {
       actor: comment.actor,
       timestamp: comment.timestamp,
     });
+
+    return result;
   }
 
   /**
@@ -55,13 +57,15 @@ export class CommentMessageHandler {
 
     // Create the comment object with pre-rendered markdown
     const commentId = `comment-${Date.now()}`;
+    const renderedHtml = MarkdownRenderer.renderMarkdown(text);
+
     const comment = {
       id: commentId,
       filePath,
       startLine,
       endLine,
       text,
-      renderedHtml: MarkdownRenderer.renderMarkdown(text),
+      renderedHtml,
       codeSnippet,
       timestamp: new Date().toISOString(),
       actor: actor as 'user' | 'ai',
@@ -88,9 +92,8 @@ export class CommentMessageHandler {
   async handleUpdateComment(data: any): Promise<void> {
     const { commentId, text } = data;
 
-    // Update comment with pre-rendered markdown
-    const renderedHtml = MarkdownRenderer.renderMarkdown(text);
-    this.commentStorage.updateComment(commentId, text, renderedHtml);
+    // Update comment - CommentStorage now handles HTML rendering internally
+    this.commentStorage.updateComment(commentId, text);
 
     const currentDiff = this.getCurrentDiff();
     const validComments = this.commentStorage.getValidCommentsForDiff(currentDiff);
