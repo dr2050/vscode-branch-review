@@ -1,5 +1,5 @@
 {
-  "publisher": "tejanium",
+  "publisher": "dr2050",
   "name": "branch-review",
   "displayName": "Branch Review",
   "description": "GitHub-style diff view for reviewing all branch changes (committed + uncommitted) with smart common ancestor comparison.",
