@@ -56,3 +56,15 @@ temp/
 
 # Un-ignore MCP tools directory (overrides global gitignore)
 !src/mcp/tools/
+
+# Generated Orchestra skill wrappers. Canonical source lives in AI-skills/.
+.claude/skills/ko-*/
+.agents/skills/ko-*/
+
+# Kanban Orchestra
+kanban-orchestra.db
+kanban-orchestra.db-journal
+.kanban-orchestra/
+kanban-orchestra.db-shm
+kanban-orchestra.db-wal
+kanban-orchestra.lock
