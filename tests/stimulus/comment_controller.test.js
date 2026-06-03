@@ -2,7 +2,7 @@
  * Tests for CommentController - Key scenarios only due to complexity
  */
 
-import { setupDOMWithControllers, simulateClick, simulateInput, waitForDOM, getControllerInstance } from './testUtils.js';
+import { setupDOMWithControllers, simulateClick, simulateCustomEvent, simulateInput, waitForDOM, getControllerInstance } from './testUtils.js';
 import CommentController from '../../src/webview/controllers/comment_controller.js';
 
 describe('CommentController', () => {
@@ -12,7 +12,8 @@ describe('CommentController', () => {
   const setupCommentTable = () => {
     const html = `
       <table data-controller="comment"
-             data-comment-file-path-value="/test/file.js">
+             data-comment-file-path-value="/test/file.js"
+             data-action="selection:changed->comment#handleSelectionChanged">
         <tbody>
           <tr data-line-id="/test/file.js:new:10">
             <td>
@@ -144,6 +145,25 @@ describe('CommentController', () => {
       expect(event.defaultPrevented).toBe(false);
       expect(mockVSCode.postMessage).not.toHaveBeenCalled();
       expect(document.querySelector('[data-comment-target="formTextarea"]')).toBe(textarea);
+    });
+
+    it('should update the dynamic comment form title when selected lines change', async () => {
+      await openDynamicCommentForm();
+
+      const table = document.querySelector('[data-controller="comment"]');
+      expect(document.querySelector('.br-comment-meta').textContent.trim()).toBe(
+        'New comment · Lines 10'
+      );
+
+      simulateCustomEvent(table, 'selection:changed', {
+        filePath: '/test/file.js',
+        selectedLines: [10, 11, 12],
+      });
+      await waitForDOM(10);
+
+      expect(document.querySelector('.br-comment-meta').textContent.trim()).toBe(
+        'New comment · Lines 10-12'
+      );
     });
 
     it('should cancel comment creation', async () => {

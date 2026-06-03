@@ -29,7 +29,16 @@ export default class CommentController extends BaseController {
 
   // Class field arrow functions - automatically bind `this`
   handleSelectionChanged = event => {
-    // Could update UI based on selection if needed
+    const { filePath, selectedLines } = event.detail || {};
+
+    if (filePath !== this.filePathValue || !this.hasCommentFormTarget || !selectedLines?.length) {
+      return;
+    }
+
+    const metaElement = this.commentFormTarget.querySelector('.br-comment-meta');
+    if (metaElement) {
+      metaElement.textContent = `New comment · ${this.formatLineRange(selectedLines)}`;
+    }
   };
 
   // Auto-resize textarea based on content
@@ -66,6 +75,14 @@ export default class CommentController extends BaseController {
     event.preventDefault();
     this.submitForFile();
   };
+
+  formatLineRange(lines) {
+    const sortedLines = [...lines].sort((a, b) => a - b);
+    const startLine = sortedLines[0];
+    const endLine = sortedLines[sortedLines.length - 1];
+
+    return `Lines ${startLine}${startLine !== endLine ? `-${endLine}` : ''}`;
+  }
 
   handleCommentsUpdated = event => {
     const comments = event.detail.comments || [];
@@ -257,8 +274,7 @@ export default class CommentController extends BaseController {
       return;
     }
 
-    const startLine = selectedLines[0];
-    const endLine = selectedLines[selectedLines.length - 1];
+    const lineRange = this.formatLineRange(selectedLines);
 
     const commentRow = document.createElement('tr');
     commentRow.className = 'br-comment-form-row';
@@ -271,7 +287,7 @@ export default class CommentController extends BaseController {
                 <div class="br-comment-container br-comment-container-form" data-comment-target="commentForm">
                     <div class="br-comment-header">
                         <div class="br-comment-meta">
-                            New comment · Lines ${startLine}${startLine !== endLine ? `-${endLine}` : ''}
+                            New comment · ${lineRange}
                         </div>
                     </div>
                     <div class="br-comment-body">
