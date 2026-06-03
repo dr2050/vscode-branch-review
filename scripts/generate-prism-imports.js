@@ -175,7 +175,6 @@ class PrismDependencyResolver {
       `// Total languages: ${this.importOrder.length}`,
       `// Desired languages: ${DESIRED_LANGUAGES.length}`,
       `// Languages with dependencies: ${this.importOrder.filter(id => this.components[id].require).length}`,
-      `// Generated on: ${new Date().toISOString()}`,
       ``,
     ];
 
