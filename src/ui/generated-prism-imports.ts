@@ -2,7 +2,7 @@
 // Total languages: 62
 // Desired languages: 60
 // Languages with dependencies: 26
-// Generated on: 2025-09-06T19:37:45.251Z
+// Generated on: 2026-06-03T03:21:18.306Z
 // C-like
 import 'prismjs/components/prism-clike';
 // Markup

@@ -4,7 +4,7 @@
   "displayName": "Branch Review",
   "description": "GitHub-style diff view for reviewing all branch changes (committed + uncommitted) with smart common ancestor comparison.",
   "icon": "img/ico.png",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "homepage": "https://github.com/tejanium/vscode-branch-review/blob/master/README.md",
   "bugs": {
     "url": "https://github.com/tejanium/vscode-branch-review/issues"
