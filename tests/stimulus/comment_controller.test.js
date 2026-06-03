@@ -9,6 +9,47 @@ describe('CommentController', () => {
   let application;
   let mockVSCode;
 
+  const setupCommentTable = () => {
+    const html = `
+      <table data-controller="comment"
+             data-comment-file-path-value="/test/file.js">
+        <tbody>
+          <tr data-line-id="/test/file.js:new:10">
+            <td>
+              <button data-line-number="10" data-action="click->comment#addComment">Add Comment</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+
+    application = setupDOMWithControllers(html, {
+      comment: CommentController,
+    });
+  };
+
+  const openDynamicCommentForm = async () => {
+    setupCommentTable();
+    await waitForDOM(10);
+
+    simulateClick(document.querySelector('[data-line-number="10"]'));
+    await waitForDOM(120);
+
+    return document.querySelector('[data-comment-target="formTextarea"]');
+  };
+
+  const simulateKeydown = (element, key, options = {}) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+
+    element.dispatchEvent(event);
+    return event;
+  };
+
   beforeEach(async () => {
     // Set up mock VSCode API
     mockVSCode = {
@@ -72,6 +113,37 @@ describe('CommentController', () => {
 
       // Should have submitForFile method
       expect(typeof controller.submitForFile).toBe('function');
+    });
+
+    it('should submit the dynamic comment form with Cmd-Enter', async () => {
+      const textarea = await openDynamicCommentForm();
+
+      simulateInput(textarea, 'This is a shortcut comment');
+      const event = simulateKeydown(textarea, 'Enter', { metaKey: true });
+      await waitForDOM(120);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(mockVSCode.postMessage).toHaveBeenCalledWith({
+        command: 'addComment',
+        data: expect.objectContaining({
+          filePath: '/test/file.js',
+          startLine: 10,
+          endLine: 10,
+          text: 'This is a shortcut comment',
+        }),
+      });
+    });
+
+    it('should keep plain Enter available for multiline comments', async () => {
+      const textarea = await openDynamicCommentForm();
+
+      simulateInput(textarea, 'First line');
+      const event = simulateKeydown(textarea, 'Enter');
+      await waitForDOM(120);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(mockVSCode.postMessage).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-comment-target="formTextarea"]')).toBe(textarea);
     });
 
     it('should cancel comment creation', async () => {

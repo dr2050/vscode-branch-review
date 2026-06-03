@@ -58,6 +58,15 @@ export default class CommentController extends BaseController {
     this.autoResizeTextarea(event.target);
   };
 
+  handleFormTextareaKeydown = event => {
+    if (event.key !== 'Enter' || !event.metaKey) {
+      return;
+    }
+
+    event.preventDefault();
+    this.submitForFile();
+  };
+
   handleCommentsUpdated = event => {
     const comments = event.detail.comments || [];
     const tableFilePath = this.filePathValue;
@@ -266,7 +275,7 @@ export default class CommentController extends BaseController {
                         </div>
                     </div>
                     <div class="br-comment-body">
-                        <textarea class="br-comment-textarea" data-comment-target="formTextarea" placeholder="Enter your comment..." rows="3" data-action="input->comment#handleTextareaInput"></textarea>
+                        <textarea class="br-comment-textarea" data-comment-target="formTextarea" placeholder="Enter your comment..." rows="3" data-action="input->comment#handleTextareaInput keydown->comment#handleFormTextareaKeydown"></textarea>
                         <div class="br-comment-form-actions">
                             <button class="br-btn br-btn-secondary" data-action="click->comment#cancelForm">Cancel</button>
                             <button class="br-btn br-btn-primary" data-action="click->comment#submitForFile">Add comment</button>
