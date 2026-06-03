@@ -149,6 +149,70 @@ export class GitDiffExecutor {
     return this.generateDiffFromBranch(workspaceRoot, mainBranch);
   }
 
+  async generateDiffFromCommitToHead(workspaceRoot: string, commitHash: string): Promise<FileDiff[]> {
+    const git = this.gitStatusChecker.getGit(workspaceRoot);
+
+    if (!commitHash || commitHash.trim() === '') {
+      throw new Error('Commit hash cannot be empty or undefined');
+    }
+
+    try {
+      const diffSummary = await git.diffSummary([`${commitHash}..HEAD`]);
+
+      const trackedFileProcessingPromises = diffSummary.files.map(async file => {
+        const filePath = file.file;
+
+        try {
+          let status: 'added' | 'modified' | 'deleted' = 'modified';
+          if ('insertions' in file && 'deletions' in file) {
+            if (file.insertions > 0 && file.deletions === 0) {
+              status = 'added';
+            } else if (file.insertions === 0 && file.deletions > 0) {
+              status = 'deleted';
+            }
+          }
+
+          const [oldContent, newContent] = await Promise.all([
+            this.getFileContentAtCommit(workspaceRoot, commitHash, filePath),
+            this.getFileContentAtCommit(workspaceRoot, 'HEAD', filePath),
+          ]);
+
+          const hunks = this.diffProcessor.processFileDiff(oldContent, newContent);
+
+          return {
+            filePath,
+            status,
+            oldContent,
+            newContent,
+            hunks,
+          };
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.warn(`Failed to process file ${filePath}:`, errorMessage);
+          return {
+            filePath,
+            status: 'modified' as const,
+            oldContent: '',
+            newContent: '',
+            hunks: [],
+          };
+        }
+      });
+
+      return Promise.all(trackedFileProcessingPromises);
+    } catch (error) {
+      const errorMessage = `Failed to generate diff from commit '${commitHash}' to HEAD in workspace '${workspaceRoot}'`;
+      console.error(errorMessage, error);
+
+      const originalMessage = error instanceof Error ? error.message : String(error);
+      const enhancedError = new Error(`${errorMessage}: ${originalMessage}`);
+      if (error instanceof Error && error.stack) {
+        enhancedError.stack = error.stack;
+      }
+      throw enhancedError;
+    }
+  }
+
   /**
    * Get file content at a specific commit (replaces FileContentReader.getFileContentAtCommit)
    */

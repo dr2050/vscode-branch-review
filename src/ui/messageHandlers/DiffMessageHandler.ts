@@ -15,7 +15,8 @@ export class DiffMessageHandler {
     private loadReviewContent: (
       currentBranch: string,
       baseBranch: string,
-      diff: FileDiff[]
+      diff: FileDiff[],
+      compareType?: 'branch' | 'commit'
     ) => Promise<void>
   ) {}
 
@@ -24,15 +25,17 @@ export class DiffMessageHandler {
   }
 
   async handleChangeBranch(data: any): Promise<void> {
-    const { baseBranch } = data;
+    const { baseBranch, compareType, commitHash } = data;
+    const selectedCompareType: 'branch' | 'commit' = compareType === 'commit' ? 'commit' : 'branch';
+    const selectedBase = selectedCompareType === 'commit' ? commitHash : baseBranch;
 
-    if (!baseBranch) {
+    if (!selectedBase) {
       const context = ErrorHandler.createContext('DiffMessageHandler', 'handleChangeBranch', {
         data,
       });
       ErrorHandler.handleError(
         new Error(
-          `No base branch specified in changeBranch message. Received data: ${JSON.stringify(data)}`
+          `No compare target specified in changeBranch message. Received data: ${JSON.stringify(data)}`
         ),
         context,
         true
@@ -42,16 +45,38 @@ export class DiffMessageHandler {
 
     const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
 
+    if (selectedCompareType === 'commit') {
+      const isCurrentBranchCommit = await this.gitBranchManager.isCommitInCurrentBranchHistory(
+        this.workspaceRoot,
+        selectedBase
+      );
+
+      if (!isCurrentBranchCommit) {
+        this.reviewPanel.showError(
+          `Cannot compare against commit ${selectedBase}. Please select a commit from the current branch history.`
+        );
+        return;
+      }
+
+      const diff = await this.gitDiffExecutor.generateDiffFromCommitToHead(
+        this.workspaceRoot,
+        selectedBase
+      );
+      this.updateCurrentDiff(diff);
+      await this.loadReviewContent(currentBranch, selectedBase, diff, 'commit');
+      return;
+    }
+
     // Check for same branch comparison to prevent infinite loading
-    if (baseBranch === currentBranch) {
+    if (selectedBase === currentBranch) {
       this.reviewPanel.showError(
         `Cannot compare ${currentBranch} with itself. Please select a different base branch or switch to a feature branch.`
       );
       return;
     }
 
-    const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
+    const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, selectedBase);
     this.updateCurrentDiff(diff);
-    await this.loadReviewContent(currentBranch, baseBranch, diff);
+    await this.loadReviewContent(currentBranch, selectedBase, diff, 'branch');
   }
 }

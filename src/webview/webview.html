@@ -23,6 +23,7 @@
               class="branch-selector"
               data-controller="branch"
               data-branch-branches-value="{{branchesArray}}"
+              data-branch-commits-value="{{commitsArray}}"
               data-branch-selected-value="{{baseBranch}}"
               data-branch-current-value="{{currentBranch}}"
             >
@@ -49,6 +50,24 @@
                 </svg>
               </div>
               <div class="branch-dropdown" data-branch-target="dropdown">
+                <div class="compare-mode-toggle">
+                  <button
+                    type="button"
+                    class="compare-mode-button active"
+                    data-mode="branch"
+                    data-action="click->branch#setMode"
+                  >
+                    Branches
+                  </button>
+                  <button
+                    type="button"
+                    class="compare-mode-button"
+                    data-mode="commit"
+                    data-action="click->branch#setMode"
+                  >
+                    Commits
+                  </button>
+                </div>
                 <div class="branch-search">
                   <input
                     type="text"

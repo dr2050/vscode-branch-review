@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { FileDiff } from '../services';
+import { FileDiff, GitCommitReference } from '../services';
 import { HtmlTemplateProcessor, DiffContentGenerator, WebviewUriManager } from './rendering';
 
 export interface WebviewData {
@@ -7,6 +7,7 @@ export interface WebviewData {
   baseBranch: string;
   diff: FileDiff[];
   allBranches: string[];
+  currentBranchCommits?: GitCommitReference[];
   diffStats: { added: number; removed: number };
   isLoading?: boolean;
   hasUncommittedChanges?: boolean;
@@ -58,6 +59,7 @@ export class WebviewRenderer {
       currentBranchDisplay: dynamicContent.currentBranchDisplay,
       branchOptions: dynamicContent.branchOptions,
       branchesArray: dynamicContent.branchesArray,
+      commitsArray: dynamicContent.commitsArray,
       diffStats: dynamicContent.diffStats,
       diffContent: dynamicContent.diffContent,
       changesDescription: dynamicContent.changesDescription,
@@ -78,6 +80,7 @@ export class WebviewRenderer {
     uris: Record<string, string>;
     branchOptions: string;
     branchesArray: string;
+    commitsArray: string;
     diffStats: string;
     changesDescription: string;
     currentBranchDisplay: string;
@@ -88,6 +91,7 @@ export class WebviewRenderer {
       uris: this.uriManager.generateWebviewUris(),
       branchOptions: this.contentGenerator.generateBranchOptions(data.allBranches, data.baseBranch),
       branchesArray: JSON.stringify(data.allBranches || []).replace(/"/g, '&quot;'),
+      commitsArray: JSON.stringify(data.currentBranchCommits || []).replace(/"/g, '&quot;'),
       diffStats: this.contentGenerator.generateDiffStatsHtml(data),
       changesDescription: this.contentGenerator.generateChangesDescription(
         data.hasUncommittedChanges,

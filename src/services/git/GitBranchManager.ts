@@ -1,6 +1,12 @@
 import { simpleGit, SimpleGit } from 'simple-git';
 import { MAIN_BRANCH_NAMES } from '../constants';
 
+export interface GitCommitReference {
+  hash: string;
+  shortHash: string;
+  subject: string;
+}
+
 /**
  * Handles git branch operations - getting current, main, and all branches
  */
@@ -82,6 +88,53 @@ export class GitBranchManager {
     } catch (error) {
       console.error('Error getting all branches:', error);
       return [];
+    }
+  }
+
+  async getCurrentBranchCommits(workspaceRoot: string): Promise<GitCommitReference[]> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    try {
+      const logOutput = await this.git.raw(['log', 'HEAD', '--format=%H%x01%h%x01%s']);
+      return logOutput
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => {
+          const [hash, shortHash, ...subjectParts] = line.split('\x01');
+          return {
+            hash,
+            shortHash,
+            subject: subjectParts.join('\x01'),
+          };
+        })
+        .filter(commit => commit.hash && commit.shortHash);
+    } catch (error) {
+      console.error('Error getting current branch commits:', error);
+      return [];
+    }
+  }
+
+  async isCommitInCurrentBranchHistory(workspaceRoot: string, commitHash: string): Promise<boolean> {
+    if (!this.git) {
+      this.git = simpleGit(workspaceRoot);
+    }
+
+    if (!commitHash || commitHash.trim() === '') {
+      return false;
+    }
+
+    if (!/^[0-9a-fA-F]{7,40}$/.test(commitHash.trim())) {
+      return false;
+    }
+
+    try {
+      await this.git.raw(['merge-base', '--is-ancestor', commitHash, 'HEAD']);
+      return true;
+    } catch {
+      return false;
     }
   }
 

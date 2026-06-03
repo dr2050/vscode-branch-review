@@ -221,6 +221,30 @@
   overflow: hidden;
 }
 
+.compare-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 8px 8px 0;
+}
+
+.compare-mode-button {
+  background: #f6f8fa;
+  border: 1px solid #d1d9e0;
+  border-radius: 6px;
+  color: #656d76;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+}
+
+.compare-mode-button.active {
+  background: #0969da;
+  border-color: #0969da;
+  color: #ffffff;
+}
+
 .branch-search {
   padding: 8px;
   border-bottom: 1px solid #eaeef2;
@@ -303,10 +327,45 @@
   color: #0969da;
 }
 
+.commit-icon {
+  color: #8250df;
+  flex-shrink: 0;
+  font-family:
+    ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-weight: 700;
+  width: 16px;
+  text-align: center;
+}
+
+.branch-item.selected .commit-icon {
+  color: #ffffff;
+}
+
 .branch-name {
   flex: 1;
   font-family:
     ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-type-badge {
+  border: 1px solid #d1d9e0;
+  border-radius: 4px;
+  color: #656d76;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 5px;
+  text-transform: uppercase;
+}
+
+.branch-item.selected .compare-type-badge {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
 }
 
 .check-icon {

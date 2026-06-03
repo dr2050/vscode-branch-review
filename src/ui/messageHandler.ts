@@ -38,7 +38,8 @@ export class MessageHandler {
     private loadReviewContent: (
       currentBranch: string,
       baseBranch: string,
-      diff: FileDiff[]
+      diff: FileDiff[],
+      compareType?: 'branch' | 'commit'
     ) => Promise<void>,
     private getCurrentDiff: () => FileDiff[]
   ) {

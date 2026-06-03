@@ -321,6 +321,150 @@ const element = document.querySelector('[data-controller="branch"]');
     });
   });
 
+  describe('commit selection', () => {
+    let controller, input;
+
+    beforeEach(async () => {
+      const branches = ['main', 'feature/test'];
+      const commits = [
+        {
+          hash: 'abc123def4567890',
+          shortHash: 'abc123d',
+          subject: 'Add commit compare support',
+        },
+      ];
+      const html = `
+        <div data-controller="branch"
+             data-branch-branches-value='${JSON.stringify(branches)}'
+             data-branch-commits-value='${JSON.stringify(commits)}'
+             data-branch-current-value="feature/test"
+             data-branch-selected-value="main">
+          <input data-branch-target="input" type="text" readonly data-action="click->branch#toggle">
+          <div data-branch-target="dropdown" style="display: none;">
+            <div class="compare-mode-toggle">
+              <button type="button"
+                      class="compare-mode-button active"
+                      data-mode="branch"
+                      data-action="click->branch#setMode">Branches</button>
+              <button type="button"
+                      class="compare-mode-button"
+                      data-mode="commit"
+                      data-action="click->branch#setMode">Commits</button>
+            </div>
+            <input data-branch-target="searchInput"
+                   type="text"
+                   data-action="input->branch#search keydown->branch#handleKeydown">
+            <div data-branch-target="list"></div>
+          </div>
+        </div>
+      `;
+
+      application = setupDOMWithControllers(html, {
+        branch: BranchController,
+      });
+
+      await waitForDOM(10);
+      const element = document.querySelector('[data-controller="branch"]');
+      controller = application.getControllerForElementAndIdentifier(element, 'branch');
+      input = document.querySelector('[data-branch-target="input"]');
+      simulateClick(input);
+      await waitForDOM(10);
+      simulateClick(document.querySelector('[data-mode="commit"]'));
+      await waitForDOM(10);
+    });
+
+    it('should default to branch search before the commit toggle is selected', async () => {
+      const branches = ['main', 'feature/test'];
+      const commits = [
+        {
+          hash: 'abc123def4567890',
+          shortHash: 'abc123d',
+          subject: 'Add commit compare support',
+        },
+      ];
+      const html = `
+        <div data-controller="branch"
+             data-branch-branches-value='${JSON.stringify(branches)}'
+             data-branch-commits-value='${JSON.stringify(commits)}'
+             data-branch-current-value="feature/test"
+             data-branch-selected-value="main">
+          <input data-branch-target="input" type="text" readonly data-action="click->branch#toggle">
+          <div data-branch-target="dropdown" style="display: none;">
+            <div class="compare-mode-toggle">
+              <button type="button"
+                      class="compare-mode-button active"
+                      data-mode="branch"
+                      data-action="click->branch#setMode">Branches</button>
+              <button type="button"
+                      class="compare-mode-button"
+                      data-mode="commit"
+                      data-action="click->branch#setMode">Commits</button>
+            </div>
+            <input data-branch-target="searchInput"
+                   type="text"
+                   data-action="input->branch#search keydown->branch#handleKeydown">
+            <div data-branch-target="list"></div>
+          </div>
+        </div>
+      `;
+
+      application.stop();
+      application = setupDOMWithControllers(html, {
+        branch: BranchController,
+      });
+
+      await waitForDOM(10);
+      const defaultInput = document.querySelector('[data-branch-target="input"]');
+      simulateClick(defaultInput);
+      await waitForDOM(10);
+
+      expect(document.querySelector('.commit-item')).toBeNull();
+      expect(document.querySelector('[data-mode="branch"]').classList.contains('active')).toBe(true);
+      expect(document.querySelector('[data-branch-target="searchInput"]').placeholder).toBe(
+        'Search branches...'
+      );
+    });
+
+    it('should render commit choices with labels that distinguish them from branches', async () => {
+      const list = document.querySelector('[data-branch-target="list"]');
+      const commitItem = list.querySelector('.commit-item');
+
+      expect(commitItem).toBeTruthy();
+      expect(commitItem.dataset.type).toBe('commit');
+      expect(commitItem.dataset.value).toBe('abc123def4567890');
+      expect(commitItem.title).toBe('abc123d - Add commit compare support');
+      expect(commitItem.textContent).toContain('abc123d');
+      expect(commitItem.querySelector('.compare-type-badge').textContent).toBe('commit');
+    });
+
+    it('should search commit hashes and subjects', async () => {
+      const searchInput = document.querySelector('[data-branch-target="searchInput"]');
+
+      expect(searchInput.placeholder).toBe('Search commits...');
+      simulateInput(searchInput, 'compare support');
+      await waitForDOM(10);
+
+      const items = document.querySelectorAll('.branch-item');
+      expect(items).toHaveLength(1);
+      expect(items[0].dataset.type).toBe('commit');
+    });
+
+    it('should post a typed commit comparison message when a commit is selected', async () => {
+      const commitItem = document.querySelector('.commit-item');
+
+      simulateClick(commitItem);
+      await waitForDOM(10);
+
+      expect(controller.selectedValue).toBe('abc123def4567890');
+      expect(input.value).toBe('abc123d - Ad...re support');
+      expect(input.title).toBe('abc123d - Add commit compare support');
+      expect(mockVSCode.postMessage).toHaveBeenCalledWith({
+        command: 'changeBranch',
+        data: { compareType: 'commit', commitHash: 'abc123def4567890' },
+      });
+    });
+  });
+
   describe('utility methods', () => {
     it('should truncate branch names correctly', async () => {
       const html = `<div data-controller="branch"></div>`;

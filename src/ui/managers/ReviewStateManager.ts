@@ -9,6 +9,7 @@ export class ReviewStateManager {
   private currentDiff: FileDiff[] = [];
   private currentWarningMessage: string | undefined;
   private currentBaseBranch: string = 'main';
+  private currentCompareType: 'branch' | 'commit' = 'branch';
   private workspaceRoot: string;
 
   constructor(workspaceRoot: string) {
@@ -32,7 +33,17 @@ export class ReviewStateManager {
   setCurrentBaseBranch(branch: string): void {
     this.currentBaseBranch = branch;
     // Persist the selected base branch so MCP server can read it
-    this.persistBaseBranch(branch);
+    if (this.currentCompareType === 'branch') {
+      this.persistBaseBranch(branch);
+    }
+  }
+
+  getCurrentCompareType(): 'branch' | 'commit' {
+    return this.currentCompareType;
+  }
+
+  setCurrentCompareType(compareType: 'branch' | 'commit'): void {
+    this.currentCompareType = compareType;
   }
 
   getCurrentWarningMessage(): string | undefined {

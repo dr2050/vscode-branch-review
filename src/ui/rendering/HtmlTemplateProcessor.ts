@@ -38,6 +38,7 @@ export class HtmlTemplateProcessor {
       currentBranchDisplay: string;
       branchOptions: string;
       branchesArray: string;
+      commitsArray: string;
       diffStats: string;
       diffContent: string;
       changesDescription: string;
@@ -51,6 +52,7 @@ export class HtmlTemplateProcessor {
       .replace(/\{\{currentBranchDisplay\}\}/g, replacements.currentBranchDisplay)
       .replace(/\{\{branchOptions\}\}/g, replacements.branchOptions)
       .replace(/\{\{branchesArray\}\}/g, replacements.branchesArray)
+      .replace(/\{\{commitsArray\}\}/g, replacements.commitsArray)
       .replace(/\{\{diffStats\}\}/g, replacements.diffStats)
       .replace(/\{\{diffContent\}\}/g, String(replacements.diffContent))
       .replace(/\{\{changesDescription\}\}/g, replacements.changesDescription)

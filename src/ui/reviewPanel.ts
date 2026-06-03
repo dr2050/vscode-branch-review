@@ -42,7 +42,8 @@ export class ReviewPanel {
       this,
       workspaceRoot,
       diff => this.stateManager.setCurrentDiff(diff),
-      (currentBranch, baseBranch, diff) => this.loadReviewContent(currentBranch, baseBranch, diff),
+      (currentBranch, baseBranch, diff, compareType) =>
+        this.loadReviewContent(currentBranch, baseBranch, diff, compareType),
       () => this.stateManager.getCurrentDiff()
     );
 
@@ -85,6 +86,7 @@ export class ReviewPanel {
   async showReview(currentBranch: string, baseBranch: string, diff: FileDiff[]) {
     // Update state
     this.stateManager.setCurrentDiff(diff);
+    this.stateManager.setCurrentCompareType('branch');
     this.stateManager.setCurrentBaseBranch(baseBranch);
 
     // Show panel with loading state immediately
@@ -99,6 +101,7 @@ export class ReviewPanel {
       // Get main branch and current diff
       this.loadingManager.updateLoadingStatus('Detecting main branch...');
       const mainBranch = await this.gitBranchManager.getMainBranch(this.workspaceRoot);
+      this.stateManager.setCurrentCompareType('branch');
       this.stateManager.setCurrentBaseBranch(mainBranch);
 
       // Show loading panel immediately
@@ -134,15 +137,26 @@ export class ReviewPanel {
   public async refreshDiff(): Promise<void> {
     const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
     const baseBranch = this.stateManager.getCurrentBaseBranch();
-    const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
+    const compareType = this.stateManager.getCurrentCompareType();
+    const diff =
+      compareType === 'commit'
+        ? await this.gitDiffExecutor.generateDiffFromCommitToHead(this.workspaceRoot, baseBranch)
+        : await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
 
     this.stateManager.setCurrentDiff(diff);
-    await this.loadReviewContent(currentBranch, baseBranch, diff);
+    await this.loadReviewContent(currentBranch, baseBranch, diff, compareType);
   }
 
-  private async loadReviewContent(currentBranch: string, baseBranch: string, diff: FileDiff[]) {
+  private async loadReviewContent(
+    currentBranch: string,
+    baseBranch: string,
+    diff: FileDiff[],
+    compareType: 'branch' | 'commit' = 'branch'
+  ) {
     try {
       this.loadingManager.updateLoadingStatus('Rendering diff...');
+
+      this.stateManager.setCurrentCompareType(compareType);
 
       // CRITICAL FIX: Update the current base branch to maintain dropdown selection
       // This ensures that when refresh is clicked, it uses the user-selected branch
@@ -155,6 +169,9 @@ export class ReviewPanel {
 
       // Get all branches for branch selector
       const allBranches = await this.gitBranchManager.getAllBranches(this.workspaceRoot);
+      const currentBranchCommits = await this.gitBranchManager.getCurrentBranchCommits(
+        this.workspaceRoot
+      );
 
       // Check for uncommitted changes to provide better description
       const hasUncommittedChanges = await this.gitStatusChecker.hasUncommittedChanges(
@@ -174,6 +191,7 @@ export class ReviewPanel {
         currentBranch,
         baseBranch,
         allBranches,
+        currentBranchCommits,
         diffStats,
         hasUncommittedChanges,
         uncommittedFilesCount,
