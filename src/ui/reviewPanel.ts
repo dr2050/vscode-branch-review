@@ -131,6 +131,15 @@ export class ReviewPanel {
     }
   }
 
+  public async refreshDiff(): Promise<void> {
+    const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
+    const baseBranch = this.stateManager.getCurrentBaseBranch();
+    const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
+
+    this.stateManager.setCurrentDiff(diff);
+    await this.loadReviewContent(currentBranch, baseBranch, diff);
+  }
+
   private async loadReviewContent(currentBranch: string, baseBranch: string, diff: FileDiff[]) {
     try {
       this.loadingManager.updateLoadingStatus('Rendering diff...');

@@ -20,13 +20,7 @@ export class DiffMessageHandler {
   ) {}
 
   async handleRefreshDiff(): Promise<void> {
-    const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
-    const baseBranch = this.reviewPanel.getCurrentBaseBranch();
-
-    const diff = await this.gitDiffExecutor.generateDiffFromBranch(this.workspaceRoot, baseBranch);
-
-    this.updateCurrentDiff(diff);
-    await this.loadReviewContent(currentBranch, baseBranch, diff);
+    await this.reviewPanel.refreshDiff();
   }
 
   async handleChangeBranch(data: any): Promise<void> {

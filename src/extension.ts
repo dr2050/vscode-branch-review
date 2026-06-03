@@ -3,6 +3,7 @@ import * as path from 'path';
 import { ServiceFactory } from './services';
 import { ReviewPanel } from './ui';
 import { WorkspaceHashGenerator } from './shared';
+import { setupWorkspaceFileWatcher } from './workspaceFileWatcher';
 import {
   createStartReviewCommand,
   createSubmitCommentsCommand,
@@ -34,6 +35,16 @@ export async function activate(context: vscode.ExtensionContext) {
       }
     });
     context.subscriptions.push(fileWatcher);
+
+    const workspaceFileWatcher = setupWorkspaceFileWatcher(workspaceRoot, () => {
+      const panel = currentReviewPanel;
+      if (panel) {
+        return panel.refreshDiff().catch(error => {
+          panel.showError(`Failed to refresh diff: ${error}`);
+        });
+      }
+    });
+    context.subscriptions.push(workspaceFileWatcher);
 
     // Helper functions for panel management
     const getCurrentReviewPanel = () => currentReviewPanel;
