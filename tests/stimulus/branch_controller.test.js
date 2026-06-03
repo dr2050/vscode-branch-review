@@ -15,6 +15,7 @@ describe('BranchController', () => {
       postMessage: jest.fn(),
     };
     global.window.vscode = mockVSCode;
+    global.window.localStorage.clear();
   });
 
   afterEach(() => {
@@ -87,7 +88,7 @@ const element = document.querySelector('[data-controller="branch"]');
       // Wait for controller to connect
       await waitForDOM(10);
 const input = document.querySelector('[data-branch-target="input"]');
-      expect(input.value).toBe('feature/very...mal-length');
+      expect(input.value).toBe(longBranchName);
       expect(input.title).toBe(longBranchName);
     });
   });
@@ -374,6 +375,8 @@ const element = document.querySelector('[data-controller="branch"]');
     });
 
     it('should default to branch search before the commit toggle is selected', async () => {
+      global.window.localStorage.clear();
+
       const branches = ['main', 'feature/test'];
       const commits = [
         {
@@ -425,6 +428,58 @@ const element = document.querySelector('[data-controller="branch"]');
       );
     });
 
+    it('should reopen in commit mode after commit mode was selected', async () => {
+      const html = document.body.innerHTML;
+
+      application.stop();
+      application = setupDOMWithControllers(html, {
+        branch: BranchController,
+      });
+
+      await waitForDOM(10);
+      const reopenedInput = document.querySelector('[data-branch-target="input"]');
+      simulateClick(reopenedInput);
+      await waitForDOM(10);
+
+      expect(document.querySelector('.commit-item')).toBeTruthy();
+      expect(document.querySelector('[data-mode="commit"]').classList.contains('active')).toBe(
+        true
+      );
+      expect(document.querySelector('[data-mode="branch"]').classList.contains('active')).toBe(
+        false
+      );
+      expect(document.querySelector('[data-branch-target="searchInput"]').placeholder).toBe(
+        'Search commits...'
+      );
+    });
+
+    it('should reopen in branch mode after branch mode was selected', async () => {
+      simulateClick(document.querySelector('[data-mode="branch"]'));
+      await waitForDOM(10);
+      const html = document.body.innerHTML;
+
+      application.stop();
+      application = setupDOMWithControllers(html, {
+        branch: BranchController,
+      });
+
+      await waitForDOM(10);
+      const reopenedInput = document.querySelector('[data-branch-target="input"]');
+      simulateClick(reopenedInput);
+      await waitForDOM(10);
+
+      expect(document.querySelector('.commit-item')).toBeNull();
+      expect(document.querySelector('[data-mode="branch"]').classList.contains('active')).toBe(
+        true
+      );
+      expect(document.querySelector('[data-mode="commit"]').classList.contains('active')).toBe(
+        false
+      );
+      expect(document.querySelector('[data-branch-target="searchInput"]').placeholder).toBe(
+        'Search branches...'
+      );
+    });
+
     it('should render commit choices with labels that distinguish them from branches', async () => {
       const list = document.querySelector('[data-branch-target="list"]');
       const commitItem = list.querySelector('.commit-item');
@@ -456,7 +511,7 @@ const element = document.querySelector('[data-controller="branch"]');
       await waitForDOM(10);
 
       expect(controller.selectedValue).toBe('abc123def4567890');
-      expect(input.value).toBe('abc123d - Ad...re support');
+      expect(input.value).toBe('abc123d - Add commit compare support');
       expect(input.title).toBe('abc123d - Add commit compare support');
       expect(mockVSCode.postMessage).toHaveBeenCalledWith({
         command: 'changeBranch',

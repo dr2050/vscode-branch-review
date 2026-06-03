@@ -177,8 +177,7 @@
   padding-right: 32px;
   font-size: 14px;
   font-weight: 500;
-  min-width: 180px;
-  max-width: 250px;
+  width: clamp(320px, 36vw, 540px);
   cursor: pointer;
   color: #24292f;
   transition: all 0.15s ease;
@@ -216,7 +215,7 @@
   box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
   z-index: 1000;
   display: none;
-  width: 320px;
+  width: min(540px, calc(100vw - 32px));
   max-height: 400px;
   overflow: hidden;
 }

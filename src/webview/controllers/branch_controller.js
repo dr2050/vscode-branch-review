@@ -2,6 +2,9 @@
 import BaseController from './base_controller.js';
 
 export default class BranchController extends BaseController {
+  static compareModeStorageKey = 'branchReview.comparePickerMode';
+  static selectedLabelMaxLength = 60;
+
   static targets = ['input', 'dropdown', 'list', 'searchInput'];
   static values = {
     branches: Array,
@@ -19,7 +22,7 @@ export default class BranchController extends BaseController {
   }
 
   connect() {
-    this.mode = 'branch';
+    this.mode = this.loadPersistedMode();
     this.resetOptions();
     this.isOpen = false;
     this.highlightedIndex = -1;
@@ -27,10 +30,15 @@ export default class BranchController extends BaseController {
     if (this.hasInputTarget && this.selectedValue) {
       const selectedOption = this.findOptionByValue(this.selectedValue);
       const selectedLabel = selectedOption ? selectedOption.label : this.selectedValue;
-      this.inputTarget.value = this.truncateMiddle(selectedLabel, 25);
+      this.inputTarget.value = this.truncateMiddle(
+        selectedLabel,
+        this.constructor.selectedLabelMaxLength
+      );
       this.inputTarget.title = selectedLabel;
     }
 
+    this.updateModeButtons();
+    this.updateSearchPlaceholder();
     document.addEventListener('click', this.handleOutsideClick);
   }
 
@@ -83,6 +91,7 @@ export default class BranchController extends BaseController {
     event.stopPropagation();
 
     this.mode = event.currentTarget.dataset.mode === 'commit' ? 'commit' : 'branch';
+    this.persistMode(this.mode);
     if (this.hasSearchInputTarget) {
       this.searchInputTarget.value = '';
     }
@@ -200,6 +209,23 @@ export default class BranchController extends BaseController {
     return [...this.buildBranchOptions(), ...this.buildCommitOptions()];
   }
 
+  loadPersistedMode() {
+    try {
+      const persistedMode = window.localStorage?.getItem(this.constructor.compareModeStorageKey);
+      return persistedMode === 'commit' ? 'commit' : 'branch';
+    } catch (_error) {
+      return 'branch';
+    }
+  }
+
+  persistMode(mode) {
+    try {
+      window.localStorage?.setItem(this.constructor.compareModeStorageKey, mode);
+    } catch (_error) {
+      // Ignore storage failures; compare mode persistence is an enhancement.
+    }
+  }
+
   findOptionByValue(value) {
     return this.buildAllOptions().find(option => option.value === value);
   }
@@ -227,7 +253,10 @@ export default class BranchController extends BaseController {
 
   selectOption(option) {
     this.selectedValue = option.value;
-    this.inputTarget.value = this.truncateMiddle(option.label, 25);
+    this.inputTarget.value = this.truncateMiddle(
+      option.label,
+      this.constructor.selectedLabelMaxLength
+    );
     this.inputTarget.title = option.label;
     this.close();
 
