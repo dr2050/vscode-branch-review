@@ -271,6 +271,18 @@ npm run compile
 npm run watch
 ```
 
+## 🧩 **LOCAL CURSOR INSTALL WORKFLOW**
+
+For this fork, install the local build into Cursor as `dr2050.branch-review`:
+
+```bash
+npm run compile
+npx @vscode/vsce package --allow-missing-repository
+cursor --install-extension ./branch-review-0.8.0.vsix --force
+```
+
+Then run `Developer: Reload Window` in Cursor.
+
 ## 📋 **PRE-CHANGE CHECKLIST**
 
 Before making any changes:
