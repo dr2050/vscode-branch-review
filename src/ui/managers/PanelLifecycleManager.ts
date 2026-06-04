@@ -29,6 +29,14 @@ export class PanelLifecycleManager {
       }
     );
 
+    this.panel.onDidDispose(
+      () => {
+        this.panel = undefined;
+      },
+      undefined,
+      this.context.subscriptions
+    );
+
     // Set up message handling
     this.panel.webview.onDidReceiveMessage(
       async message => {

@@ -135,6 +135,10 @@ export class ReviewPanel {
   }
 
   public async refreshDiff(): Promise<void> {
+    if (!this.panelManager.getPanel()) {
+      return;
+    }
+
     const currentBranch = await this.gitBranchManager.getCurrentBranch(this.workspaceRoot);
     const baseBranch = this.stateManager.getCurrentBaseBranch();
     const compareType = this.stateManager.getCurrentCompareType();

@@ -50,15 +50,24 @@ const vscode = {
     openTextDocument: jest.fn(),
   },
   window: {
-    createWebviewPanel: jest.fn(() => ({
-      webview: {
-        html: '',
-        postMessage: jest.fn(),
-        onDidReceiveMessage: jest.fn(),
-        asWebviewUri: jest.fn(uri => uri),
-      },
-      dispose: jest.fn(),
-    })),
+    createWebviewPanel: jest.fn(() => {
+      const panel = {
+        webview: {
+          html: '',
+          postMessage: jest.fn(),
+          onDidReceiveMessage: jest.fn(),
+          asWebviewUri: jest.fn(uri => uri),
+        },
+        onDidDispose: jest.fn(handler => {
+          panel.__onDidDispose = handler;
+          return { dispose: jest.fn() };
+        }),
+        dispose: jest.fn(() => {
+          panel.__onDidDispose?.();
+        }),
+      };
+      return panel;
+    }),
     showErrorMessage: jest.fn(),
     showInformationMessage: jest.fn(),
     showTextDocument: jest.fn(),
